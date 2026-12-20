@@ -167,6 +167,20 @@ function CreateMeshRelayEx(parent, ws, req, domain, user, cookie) {
     var obj = {};
     obj.ws = ws;
     obj.id = req.query.id;
+    // Keep consent-based camera invitations separate from ordinary chat.
+    // The two short-lived, single-use tickets are issued by meshuser.
+    if (typeof obj.id === 'string' && obj.id.startsWith('meshmessenger/node/')) {
+        const parts = obj.id.split('/');
+        if (parts.length !== 7) { ws.close(); return; }
+        if (req.query.camera != null) {
+            const ticket = typeof req.query.camera === 'string' && parent.parent.decodeCookie(req.query.camera, parent.parent.loginCookieEncryptionKey, 3);
+            if (!ticket || ticket.cameraRoom !== obj.id || parts[2] !== domain.id || parts[5] !== domain.id ||
+                !['viewer', 'camera'].includes(ticket.cameraRole) ||
+                (ticket.cameraRole === 'viewer' && (!user || user._id !== parts.slice(4).join('/')))) { ws.close(); return; }
+            obj.cameraRole = ticket.cameraRole;
+            obj.id += '/camera/' + ticket.cameraCall;
+        }
+    }
     obj.user = user;
     obj.ruserid = null;
     obj.req = req; // Used in multi-server.js
@@ -365,6 +379,7 @@ function CreateMeshRelayEx(parent, ws, req, domain, user, cookie) {
             if (relayinfo) {
                 if (relayinfo.state == 1) {
                     // Check that at least one connection is authenticated
+                    if (obj.cameraRole && obj.cameraRole === relayinfo.peer1.cameraRole) { obj.close(); return; }
                     if ((obj.authenticated != true) && (relayinfo.peer1.authenticated != true)) {
                         ws.close();
                         parent.parent.debug('relay', 'Relay without-auth: ' + obj.id + ' (' + obj.req.clientIp + ')');
@@ -430,6 +445,16 @@ function CreateMeshRelayEx(parent, ws, req, domain, user, cookie) {
                     if ((obj.req.query.noping != 1) && (obj.peer.req != null) && (obj.peer.req.query != null) && (obj.peer.req.query.noping != 1)) {
                         if ((typeof parent.parent.args.agentping == 'number') && (obj.pingtimer == null)) { obj.pingtimer = setInterval(sendPing, parent.parent.args.agentping * 1000); }
                         else if ((typeof parent.parent.args.agentpong == 'number') && (obj.pongtimer == null)) { obj.pongtimer = setInterval(sendPong, parent.parent.args.agentpong * 1000); }
+                        if ((obj.req.query.p == 5 || obj.peer.req.query.p == 5) &&
+                            !(parent.parent.args.agentping <= 25) && !(parent.parent.args.agentpong <= 25)) {
+                            // ZIP creation can spend minutes without application data.
+                            // Native WebSocket pings do not enter the file protocol.
+                            obj.filePingTimer = setInterval(function () {
+                                for (const end of [obj, obj.peer]) {
+                                    if (end && end.ws && end.ws.readyState === 1) { try { end.ws.ping(); } catch (ex) { } }
+                                }
+                            }, 25000);
+                        }
                     }
 
                     // Setup session recording
@@ -817,6 +842,7 @@ function CreateMeshRelayEx(parent, ws, req, domain, user, cookie) {
                     delete peer.peer;
                     delete peer.nodeid;
                     delete peer.meshid;
+                    clearInterval(peer.filePingTimer);
                     if (peer.pingtimer != null) { clearInterval(peer.pingtimer); delete peer.pingtimer; }
                     if (peer.pongtimer != null) { clearInterval(peer.pongtimer); delete peer.pongtimer; }
                 } else {
@@ -870,6 +896,7 @@ function CreateMeshRelayEx(parent, ws, req, domain, user, cookie) {
         delete obj.peer;
         delete obj.nodeid;
         delete obj.meshid;
+        clearInterval(obj.filePingTimer);
         if (obj.pingtimer != null) { clearInterval(obj.pingtimer); delete obj.pingtimer; }
         if (obj.pongtimer != null) { clearInterval(obj.pongtimer); delete obj.pongtimer; }
 

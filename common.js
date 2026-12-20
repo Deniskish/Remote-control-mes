@@ -631,3 +631,18 @@ module.exports.replacePlaceholders = function (template, values) {
     }
   });
 }
+// Both interface formats can be present after an agent upgrade. Normalize
+// Windows and Unix separators before constructing a 6-byte magic packet target.
+module.exports.wakeMacAddresses = function (info) {
+    const macs = new Set();
+    function add(entry) {
+        if (!entry || typeof entry.mac !== 'string') return;
+        const mac = entry.mac.replace(/[:-]/g, '').toUpperCase();
+        if (/^[0-9A-F]{12}$/.test(mac) && mac !== '000000000000' && mac !== 'FFFFFFFFFFFF') macs.add(mac);
+    }
+    for (const entry of Object.values(info.netif || {})) add(entry);
+    for (const entries of Object.values(info.netif2 || {})) {
+        for (const entry of Object.values(entries || {})) add(entry);
+    }
+    return Array.from(macs);
+};

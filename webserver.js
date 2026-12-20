@@ -4134,7 +4134,7 @@ module.exports.CreateWebServer = function (parent, db, args, certificates, doneF
 
         // Check userid
         const user = obj.users[c.userid];
-        if ((c == user)) { res.sendStatus(404); return; }
+        if (user == null) { res.sendStatus(404); return; }
 
         // If this cookie has restricted usages, check that it's allowed to perform downloads
         if (Array.isArray(c.usages) && (c.usages.indexOf(10) < 0)) { res.sendStatus(404); return; } // Check protocol #10
@@ -4144,7 +4144,7 @@ module.exports.CreateWebServer = function (parent, db, args, certificates, doneF
 
         // Check if this user has permission to manage this computer
         obj.GetNodeWithRights(domain, user, 'node/' + domain.id + '/' + req.query.n, function (node, rights, visible) {
-            if ((node == null) || ((rights & MESHRIGHT_REMOTECONTROL) == 0) || (visible == false)) { res.sendStatus(404); return; } // We don't have remote control rights to this device
+            if ((node == null) || ((rights !== 0xFFFFFFFF) && (rights & MESHRIGHT_NOFILES)) || ((rights & MESHRIGHT_REMOTECONTROL) == 0) || (visible == false)) { res.sendStatus(404); return; } // We don't have remote control rights to this device
 
             // All good, start the file transfer
             req.query.id = getRandomLowerCase(12);

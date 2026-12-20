@@ -43,6 +43,10 @@ module.exports.CreateMeshDeviceFile = function (parent, ws, res, req, domain, us
     const MESHRIGHT_WAKEDEVICE = 64;
     const MESHRIGHT_SETNOTES = 128;
     const MESHRIGHT_REMOTEVIEW = 256;
+    const MESHRIGHT_NOFILES = 1024;
+    function canDownload(rights, mesh) {
+        return mesh != null && (rights & MESHRIGHT_REMOTECONTROL) && (rights === 0xFFFFFFFF || !(rights & MESHRIGHT_NOFILES));
+    }
 
     // Site rights
     const SITERIGHT_SERVERBACKUP = 1;
@@ -61,7 +65,7 @@ module.exports.CreateMeshDeviceFile = function (parent, ws, res, req, domain, us
             if ((arg == 1) || (arg == null)) { try { obj.ws.close(); parent.parent.debug('relay', 'FileRelay: Soft disconnect (' + obj.req.clientIp + ')'); } catch (ex) { console.log(e); } } // Soft close, close the websocket
             if (arg == 2) { try { obj.ws._socket._parent.end(); parent.parent.debug('relay', 'FileRelay: Hard disconnect (' + obj.req.clientIp + ')'); } catch (ex) { console.log(e); } } // Hard close, close the TCP socket
         } else if (obj.res != null) {
-            try { res.sendStatus(404); } catch (ex) { }
+            if (res.headersSent) res.destroy(); else res.sendStatus(404);
         }
 
         // Aggressive cleanup
@@ -86,7 +90,7 @@ module.exports.CreateMeshDeviceFile = function (parent, ws, res, req, domain, us
                 // Check if we have permission to send a message to that node
                 rights = parent.GetNodeRights(user, agent.dbMeshKey, agent.dbNodeKey);
                 mesh = parent.meshes[agent.dbMeshKey];
-                if ((rights != null) && (mesh != null) || ((rights & MESHRIGHT_REMOTECONTROL) != 0)) { // 8 is device remote control
+                if (canDownload(rights, mesh)) {
                     command.rights = rights;                    // Add user rights flags to the message
                     if (typeof command.consent == 'number') { command.consent = command.consent | mesh.consent; } else { command.consent = mesh.consent; } // Add user consent
                     if (typeof domain.userconsentflags == 'number') { command.consent |= domain.userconsentflags; } // Add server required consent flags
@@ -94,7 +98,7 @@ module.exports.CreateMeshDeviceFile = function (parent, ws, res, req, domain, us
                     command.realname = user.realname;           // Add real name
                     if (typeof domain.desktopprivacybartext == 'string') { command.privacybartext = domain.desktopprivacybartext; } // Privacy bar text
                     delete command.nodeid;                      // Remove the nodeid since it's implyed.
-                    agent.send(JSON.stringify(command));
+                    try { agent.send(JSON.stringify(command)); } catch (ex) { return false; }
                     return true;
                 }
             } else {
@@ -104,7 +108,7 @@ module.exports.CreateMeshDeviceFile = function (parent, ws, res, req, domain, us
                     // Check if we have permission to send a message to that node
                     rights = parent.GetNodeRights(user, routing.meshid, command.nodeid);
                     mesh = parent.meshes[routing.meshid];
-                    if (rights != null || ((rights & MESHRIGHT_REMOTECONTROL) != 0)) { // 8 is device remote control
+                    if (canDownload(rights, mesh)) {
                         command.rights = rights;                // Add user rights flags to the message
                         if (typeof command.consent == 'number') { command.consent = command.consent | mesh.consent; } else { command.consent = mesh.consent; } // Add user consent
                         if (typeof domain.userconsentflags == 'number') { command.consent |= domain.userconsentflags; } // Add server required consent flags
@@ -149,9 +153,11 @@ module.exports.CreateMeshDeviceFile = function (parent, ws, res, req, domain, us
                     // Remove the timeout
                     if (relayinfo.timeout) { clearTimeout(relayinfo.timeout); delete relayinfo.timeout; }
 
-                    var agentws = null, file = null;
-                    if (relayinfo.peer1.ws) { relayinfo.peer1.ws.res = relayinfo.peer2.res; relayinfo.peer1.ws.res = relayinfo.peer2.res; relayinfo.peer1.ws.file = relayinfo.peer2.file; agentws = relayinfo.peer1.ws; file = relayinfo.peer2.file; }
-                    if (relayinfo.peer2.ws) { relayinfo.peer2.ws.res = relayinfo.peer1.res; relayinfo.peer2.ws.res = relayinfo.peer1.res; relayinfo.peer2.ws.file = relayinfo.peer1.file; agentws = relayinfo.peer2.ws; file = relayinfo.peer1.file; }
+                    const httpSide = relayinfo.peer1.res ? relayinfo.peer1 : relayinfo.peer2;
+                    const agentws = httpSide.peer.ws, file = httpSide.file;
+                    agentws.res = httpSide.res;
+                    agentws.file = file;
+                    agentws.downloadHeaders = httpSide.req.headers;
                     agentws._socket.resume(); // Release the traffic
                     try { agentws.send('c'); } catch (ex) { } // Send connect to agent
                     try { agentws.send(JSON.stringify({ type: 'options', file: file })); } catch (ex) { } // Send options to agent
@@ -211,24 +217,60 @@ module.exports.CreateMeshDeviceFile = function (parent, ws, res, req, domain, us
         // Websocket handling
         if (obj.ws != null) {
             // When data is received from the mesh relay web socket
-            obj.ws.on('message', function (data) {
-                if (this.res == null) { return; } // File download websocket does not have an HTTP peer, should not happen.
-                if (typeof data == 'string') {
-                    var cmd = null;
-                    try { cmd = JSON.parse(data); } catch (ex) { }
-                    if ((cmd == null) || (typeof cmd.op == 'string')) {
-                        if (cmd.op == 'ok') {
-                            setContentDispositionHeader(this.res, 'application/octet-stream', this.file, cmd.size, 'file.bin');
-                        } else {
-                            try { this.res.sendStatus(401); } catch (ex) { }
-                        }
+            obj.ws.on('message', function (data, isBinary) {
+                if (!this.res || this.res.destroyed || this.res.writableEnded) return;
+                const response = this.res;
+                if (typeof data === 'string' || isBinary === false) {
+                    let cmd;
+                    try { cmd = JSON.parse(data.toString()); } catch (ex) { }
+                    if (!cmd || cmd.op !== 'ok' || !Number.isSafeInteger(cmd.size) || cmd.size < 0 || this.transfer) {
+                        if (!response.headersSent) response.sendStatus(cmd && cmd.op === 'cancel' ? 403 : 502);
+                        else response.destroy();
+                        closeBothSides();
+                        return;
                     }
-                } else {
-                    var unpause = function unpauseFunc(err) { try { unpauseFunc.s.resume(); } catch (ex) { } }
-                    unpause.s = this._socket;
-                    this._socket.pause();
-                    try { this.res.write(data, unpause); } catch (ex) { }
+                    const range = downloadRange(this.downloadHeaders, cmd.size, cmd.mtime);
+                    if (response.downloadRetry) {
+                        const retry = response.downloadRetry;
+                        if (!range.etag || range.etag !== retry.etag) { response.destroy(); closeBothSides(); return; }
+                        this.transfer = { skip: retry.offset, left: retry.left };
+                        return;
+                    }
+                    if (range.etag) response.set({ 'Accept-Ranges': 'bytes', 'ETag': range.etag });
+                    if (range.status === 416) {
+                        response.status(416).set('Content-Range', 'bytes */' + cmd.size).end();
+                        closeBothSides();
+                        return;
+                    }
+                    if (range.status === 206) {
+                        response.status(206).set('Content-Range', 'bytes ' + range.start + '-' + range.end + '/' + cmd.size);
+                    }
+                    this.transfer = { skip: range.start, left: range.end - range.start + 1, end: range.end, etag: range.etag };
+                    setContentDispositionHeader(response, 'application/octet-stream', this.file, this.transfer.left, 'file.bin');
+                    response.flushHeaders();
+                    if (this.transfer.left === 0) response.end();
+                    return;
                 }
+                // MeshAgent streams from the beginning. Discard the prefix
+                // without ever holding a whole remote file in server memory.
+                const t = this.transfer;
+                if (!t) {
+                    if (response.headersSent) response.destroy(); else response.sendStatus(502);
+                    closeBothSides();
+                    return;
+                }
+                if (t.skip >= data.length) { t.skip -= data.length; return; }
+                const chunk = data.subarray(t.skip, t.skip + t.left);
+                t.skip = 0;
+                t.left -= chunk.length;
+                try {
+                    if (t.left === 0) { response.end(chunk); return; }
+                    if (!response.write(chunk) && !t.paused) {
+                        t.paused = true;
+                        this.pause();
+                        response.once('drain', () => { t.paused = false; if (this.readyState === 1) this.resume(); });
+                    }
+                } catch (ex) { response.destroy(); closeBothSides(); }
             });
 
             // If error, close both sides of the relay.
@@ -250,14 +292,22 @@ module.exports.CreateMeshDeviceFile = function (parent, ws, res, req, domain, us
         if (obj.id != null) {
             var relayinfo = parent.wsrelays[obj.id];
             if (relayinfo != null) {
+                clearTimeout(relayinfo.timeout);
+                const http = obj.res ? obj : obj.peer;
+                if (http && http.res && !http.res.writableEnded && !http.res.destroyed) {
+                    const stream = http.peer && http.peer.ws && http.peer.ws.transfer;
+                    if (stream && stream.etag && stream.left > 0 && !http.res.downloadRetry && http.retry) {
+                        http.retry({ etag: stream.etag, offset: stream.end + 1 - stream.left, left: stream.left });
+                    } else if (!http.res.headersSent) http.res.sendStatus(502);
+                    else http.res.destroy(); // A partial stream must not look like a completed download.
+                }
                 if (relayinfo.state == 2) {
                     var peer = (relayinfo.peer1 == obj) ? relayinfo.peer2 : relayinfo.peer1;
 
                     // Disconnect the peer
                     try { if (peer.relaySessionCounted) { parent.relaySessionCount--; delete peer.relaySessionCounted; } } catch (ex) { console.log(ex); }
                     parent.parent.debug('relay', 'FileRelay disconnect: ' + obj.id + ' (' + obj.req.clientIp + ' --> ' + peer.req.clientIp + ')');
-                    if (peer.ws) { try { peer.ws.close(); } catch (e) { } try { peer.ws._socket._parent.end(); } catch (e) { } }
-                    if (peer.res) { try { peer.res.end(); } catch (ex) { } }
+                    if (peer.ws) { try { peer.ws.close(); } catch (e) { } }
 
                     // Aggressive peer cleanup
                     delete peer.id;
@@ -269,7 +319,6 @@ module.exports.CreateMeshDeviceFile = function (parent, ws, res, req, domain, us
                 }
 
                 if (obj.ws) { try { obj.ws.close(); } catch (ex) { } }
-                if (obj.res) { try { obj.res.end(); } catch (ex) { } }
                 delete parent.wsrelays[obj.id];
             }
         }
@@ -284,6 +333,19 @@ module.exports.CreateMeshDeviceFile = function (parent, ws, res, req, domain, us
     // Mark this relay session as authenticated if this is the user end.
     obj.authenticated = (user != null);
     if (obj.authenticated) {
+        // Keep the original HTTP response open through one transient agent
+        // disconnect. A fresh tunnel rechecks access and the file validator.
+        obj.retry = function (state) {
+            res.downloadRetry = state;
+            res.removeListener('close', closeBothSides);
+            const timer = setTimeout(function () {
+                if (res.destroyed || res.writableEnded) return;
+                if (!parent.users || parent.users[user._id] !== user) { res.destroy(); return; }
+                req.query.id = require('crypto').randomBytes(12).toString('hex');
+                module.exports.CreateMeshDeviceFile(parent, null, res, req, domain, user, meshid, nodeid);
+            }, 1000);
+            res.once('close', () => clearTimeout(timer));
+        };
         // Send connection request to agent
         const rcookie = parent.parent.encodeCookie({ ruserid: user._id }, parent.parent.loginCookieEncryptionKey);
         const command = { nodeid: nodeid, action: 'msg', type: 'tunnel', userid: user._id, value: '*/devicefile.ashx?id=' + obj.id + '&rauth=' + rcookie, soptions: {} };
@@ -307,6 +369,26 @@ module.exports.CreateMeshDeviceFile = function (parent, ws, res, req, domain, us
     }
 
     // If this is not an authenticated session, or the session does not have routing instructions, just go ahead an connect to existing session.
+    if (res) res.once('close', closeBothSides);
     performRelay();
     return obj;
 };
+
+// Single HTTP ranges for agents that report a file timestamp. Older agents
+// still send full responses. Ignore If-Range if the file changed (HTTP 200).
+function downloadRange(headers, size, mtime) {
+    const range = { status: 200, start: 0, end: size - 1 };
+    if (!Number.isSafeInteger(mtime) || mtime <= 0) return range;
+    range.etag = '"' + size + '-' + mtime + '"';
+    if (!headers || !headers.range || (headers['if-range'] && headers['if-range'] !== range.etag)) return range;
+    const match = /^bytes=(\d*)-(\d*)$/i.exec(headers.range);
+    if (!match || (!match[1] && !match[2])) return range;
+    if (match[1]) {
+        range.start = Number(match[1]);
+        if (match[2]) range.end = Math.min(range.end, Number(match[2]));
+    } else {
+        range.start = Math.max(0, size - Number(match[2]));
+    }
+    range.status = range.start > range.end ? 416 : 206;
+    return range;
+}

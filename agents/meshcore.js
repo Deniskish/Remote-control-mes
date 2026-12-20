@@ -1403,7 +1403,9 @@ function sendWakeOnLanEx(hexMacList) {
         // Create a new interval timer
         require('MeshAgent').wakesockets = setInterval(sendWakeOnLanEx_interval, 10);
         require('MeshAgent').wakesockets.sockets = [];
-        require('MeshAgent').wakesockets.list = hexMacList;
+        // The caller schedules the same list three times. Do not append
+        // retries to the caller's array while iterating over it.
+        require('MeshAgent').wakesockets.list = hexMacList.slice();
 
         var interfaces = require('os').networkInterfaces();
         for (var adapter in interfaces) {
@@ -2224,8 +2226,11 @@ function handleServerCommand(data) {
             case 'openUrl': {
                 // Open a local web browser and return success/fail
                 //sendConsoleText('OpenURL: ' + data.url);
-                MeshServerLogEx(20, [data.url], "Opening: " + data.url, data);
-                if (data.url) { mesh.SendCommand({ action: 'openUrl', url: data.url, sessionid: data.sessionid, success: (openUserDesktopUrl(data.url) != null) }); }
+                if (data.url) {
+                    var loggedUrl = data.url.replace(/([?&]camera=)[^&]+/, '$1[redacted]');
+                    MeshServerLogEx(20, [loggedUrl], "Opening: " + loggedUrl, data);
+                    mesh.SendCommand({ action: 'openUrl', url: loggedUrl, sessionid: data.sessionid, success: (openUserDesktopUrl(data.url) != null) });
+                }
                 break;
             }
             case 'amtconfig': {
@@ -2718,6 +2723,7 @@ function onTcpRelayServerTunnelData(data) {
 
 function onTunnelClosed()
 {
+    detachArchive(this);
     if (this.httprequest._dispatcher != null && this.httprequest.term == null)
     {
         // Windows Dispatcher was created to spawn a child connection, but the child didn't connect yet, so we have to shutdown the dispatcher, otherwise the child may end up hanging
@@ -3653,6 +3659,74 @@ function registry_consentpromise_rejected(e)
     }
 }
 
+// Hold active writers independently of the files socket. Only the original
+// signed-in user can reattach, through a newly authorized files tunnel.
+var activeArchives = [];
+function detachArchive(ws) {
+    if (ws.archiveJob) {
+        ws.archiveJob.client = null;
+        delete ws.archiveJob;
+    }
+}
+function attachArchive(ws, path) {
+    if (ws.archiveJob || !ws.httprequest || !ws.httprequest.userid || ws.httprequest.guestname != null) return;
+    for (var i = 0; i < activeArchives.length; i++) {
+        var job = activeArchives[i];
+        if (!job.client && job.path === path && job.owner === ws.httprequest.userid) {
+            job.client = ws;
+            ws.archiveJob = job;
+            archiveNotify(job, job.progress);
+            return;
+        }
+    }
+}
+function archiveNotify(job, message) {
+    if (job.client) {
+        try { job.client.write(Buffer.from(JSON.stringify(message))); }
+        catch (ex) { detachArchive(job.client); }
+    }
+}
+function startArchive(ws, cmd, inputs) {
+    var output = cmd.path + '/' + cmd.output;
+    var request = ws.httprequest;
+    var job = { path: cmd.path, file: output, client: ws,
+        owner: request && request.guestname == null ? request.userid : null,
+        progress: { action: 'dialogmessage', msg: 'zipping' } };
+    for (var i = 0; i < activeArchives.length; i++) {
+        if (activeArchives[i].file === output) {
+            archiveNotify(job, { action: 'dialogmessage', msg: 'ziperror' });
+            return;
+        }
+    }
+    activeArchives.push(job);
+    ws.archiveJob = job;
+    archiveNotify(job, job.progress);
+    function finish(failed) {
+        if (job.done) return;
+        job.done = true;
+        activeArchives.splice(activeArchives.indexOf(job), 1);
+        if (failed && job.writer) { try { job.writer.cancel(function () { }); } catch (ex) { } }
+        if (failed && job.out) { try { job.out.end(); } catch (ex) { } }
+        if (job.cancelled && job.out) { try { fs.unlinkSync(output); } catch (ex) { } }
+        archiveNotify(job, { action: 'dialogmessage', msg: failed && !job.cancelled ? 'ziperror' : null });
+        archiveNotify(job, { action: 'refresh' });
+        if (job.client) detachArchive(job.client);
+    }
+    try {
+        job.writer = require('zip-writer').write({ files: inputs, basePath: cmd.path });
+        job.out = fs.createWriteStream(output, { flags: 'wb' });
+        job.out.on('close', function () { finish(false); });
+        job.out.on('error', function () { finish(true); });
+        job.writer.on('error', function () { finish(true); });
+        job.writer.on('progress', require('events').moderated(function (name, percent) {
+            if (job.done) return;
+            job.progress = { action: 'dialogmessage', msg: 'zippingFile', file: name, progress: percent };
+            archiveNotify(job, job.progress);
+        }, 1000));
+        job.writer.pipe(job.out);
+    } catch (ex) { finish(true); }
+}
+
 function onTunnelData(data)
 {
     //sendConsoleText('OnTunnelData, ' + data.length + ', ' + typeof data + ', ' + data);
@@ -3702,7 +3776,7 @@ function onTunnelData(data)
                 if (this.httprequest.downloadFile) {
                     MeshServerLogEx(106, [this.httprequest.xoptions.file, stats.size], 'Download: \"' + this.httprequest.xoptions.file + '\", Size: ' + stats.size, this.httprequest);
                     //sendConsoleText('BasicFileTransfer, ok, ' + this.httprequest.xoptions.file + ', ' + JSON.stringify(stats));
-                    this.write(JSON.stringify({ op: 'ok', size: stats.size }));
+                    this.write(JSON.stringify({ op: 'ok', size: stats.size, mtime: new Date(stats.mtime).getTime() }));
                     this.httprequest.downloadFile.pipe(this);
                     this.httprequest.downloadFile.end = function () { }
                 } else {
@@ -4211,6 +4285,7 @@ function onTunnelData(data)
             //console.log(objToString(cmd, 0, ' '));
             switch (cmd.action) {
                 case 'ls': {
+                    attachArchive(this, cmd.path);
                     /*
                     // Close the watcher if required
                     var samepath = ((this.httprequest.watcher != undefined) && (cmd.path == this.httprequest.watcher.path));
@@ -4414,33 +4489,14 @@ function onTunnelData(data)
                         break;
                     }
                 case 'zip':
-                    // Zip a bunch of files
-                    if (this.zip != null) return; // Zip operating is currently running, exit now.
-
-                    // Check that the specified files exist & build full paths
-                    var fp, stat, p = [];
-                    for (var i in cmd.files) { fp = cmd.path + '/' + cmd.files[i]; stat = null; try { stat = fs.statSync(fp); } catch (ex) { } if (stat != null) { p.push(fp); } }
-                    if (p.length == 0) return; // No files, quit now.
-
-                    // Setup file compression
-                    var ofile = cmd.path + '/' + cmd.output;
-                    this.write(Buffer.from(JSON.stringify({ action: 'dialogmessage', msg: 'zipping' })));
-                    this.zipfile = ofile;
-                    delete this.zipcancel;
-                    var out = require('fs').createWriteStream(ofile, { flags: 'wb' });
-                    out.xws = this;
-                    out.on('close', function () {
-                        this.xws.write(Buffer.from(JSON.stringify({ action: 'dialogmessage', msg: null })));
-                        this.xws.write(Buffer.from(JSON.stringify({ action: 'refresh' })));
-                        if (this.xws.zipcancel === true) { fs.unlinkSync(this.xws.zipfile); } // Delete the complete file.
-                        delete this.xws.zipcancel;
-                        delete this.xws.zipfile;
-                        delete this.xws.zip;
-                    });
-                    this.zip = require('zip-writer').write({ files: p, basePath: cmd.path });
-                    this.zip.xws = this;
-                    this.zip.on('progress', require('events').moderated(function (name, p) { this.xws.write(Buffer.from(JSON.stringify({ action: 'dialogmessage', msg: 'zippingFile', file: ((process.platform == 'win32') ? (name.split('/').join('\\')) : name), progress: p }))); }, 1000));
-                    this.zip.pipe(out);
+                    if (this.archiveJob) return;
+                    var p = [];
+                    for (var i in cmd.files) {
+                        var fp = cmd.path + '/' + cmd.files[i];
+                        try { if (fs.statSync(fp)) p.push(fp); } catch (ex) { }
+                    }
+                    if (p.length) startArchive(this, cmd, p);
+                    else this.write(Buffer.from(JSON.stringify({ action: 'dialogmessage', msg: 'ziperror' })));
                     break;
                 case 'unzip':
                     if (this.unzip != null) return; // Unzip operating is currently running, exit now.
@@ -4461,9 +4517,10 @@ function onTunnelData(data)
                     }, function (e) { this.xws.write(Buffer.from(JSON.stringify({ action: 'dialogmessage', msg: 'unziperror', error: e }))); delete this.xws.unzip });
                     break;
                 case 'cancel':
-                    // Cancel zip operation if present
-                    try { this.zipcancel = true; this.zip.cancel(function () { }); } catch (ex) { }
-                    this.zip = null;
+                    if (this.archiveJob && !this.archiveJob.cancelled) {
+                        this.archiveJob.cancelled = true;
+                        try { this.archiveJob.writer.cancel(function () { }); } catch (ex) { }
+                    }
                     break;
                 default:
                     // Unknown action, ignore it.

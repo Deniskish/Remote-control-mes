@@ -26,6 +26,7 @@
       "title": "Remote Control",
       "title2": "Управление и мониторинг оборудования",
       "siteStyle": 3,
+      "geoLocation": true,
       "showModernUIToggle": false,
       "minify": false,
       "newAccounts": false,

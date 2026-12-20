@@ -36,6 +36,8 @@ const LAUNCH_DAEMON_PLIST = `<?xml version="1.0" encoding="UTF-8"?>
     <true/>
     <key>ThrottleInterval</key>
     <integer>1</integer>
+    <key>Umask</key>
+    <integer>63</integer>
   </dict>
 </plist>
 `;
@@ -72,14 +74,22 @@ set -e
 SERVICENAME="###SERVICENAME###"
 COMPANYNAME="###COMPANYNAME###"
 EXECUTABLENAME="###EXECUTABLENAME###"
-INSTALLDIR="/usr/local/mesh_services/\${COMPANYNAME}/\${SERVICENAME}"
+SERVICESDIR="/usr/local/mesh_services"
+COMPANYDIR="\${SERVICESDIR}/\${COMPANYNAME}"
+INSTALLDIR="\${COMPANYDIR}/\${SERVICENAME}"
 
-chown -R root:wheel "/usr/local/mesh_services/\${COMPANYNAME}" || true
+chown root:wheel "\${SERVICESDIR}" "\${COMPANYDIR}" "\${INSTALLDIR}"
 chown root:wheel "\${INSTALLDIR}/\${EXECUTABLENAME}" "\${INSTALLDIR}/\${EXECUTABLENAME}.msh"
 chown root:wheel "/Library/LaunchDaemons/\${SERVICENAME}.plist" "/Library/LaunchAgents/\${SERVICENAME}-launchagent.plist"
 
-chmod 755 "\${INSTALLDIR}" "\${INSTALLDIR}/\${EXECUTABLENAME}"
-chmod 644 "\${INSTALLDIR}/\${EXECUTABLENAME}.msh" "/Library/LaunchDaemons/\${SERVICENAME}.plist" "/Library/LaunchAgents/\${SERVICENAME}-launchagent.plist"
+chmod 600 "\${INSTALLDIR}/\${EXECUTABLENAME}.msh"
+if [ -f "\${INSTALLDIR}/\${EXECUTABLENAME}.db" ]; then
+    chmod 600 "\${INSTALLDIR}/\${EXECUTABLENAME}.db"
+fi
+chmod 755 "\${INSTALLDIR}/\${EXECUTABLENAME}"
+chmod 644 "/Library/LaunchDaemons/\${SERVICENAME}.plist" "/Library/LaunchAgents/\${SERVICENAME}-launchagent.plist"
+# The GUI LaunchAgent must traverse existing directories left by older packages.
+chmod 711 "\${SERVICESDIR}" "\${COMPANYDIR}" "\${INSTALLDIR}"
 
 /bin/launchctl bootout system "/Library/LaunchDaemons/\${SERVICENAME}.plist" >/dev/null 2>&1 || true
 /bin/launchctl bootstrap system "/Library/LaunchDaemons/\${SERVICENAME}.plist" >/dev/null 2>&1 || /bin/launchctl load "/Library/LaunchDaemons/\${SERVICENAME}.plist"
@@ -315,7 +325,9 @@ async function createMacOSInstaller(opts) {
         const scriptsRoot = path.join(tmpRoot, 'scripts');
         const basePkg = path.join(tmpRoot, 'internal.pkg');
         const resourcesDir = path.join(tmpRoot, 'Resources');
-        const installDir = path.join(payloadRoot, 'usr', 'local', 'mesh_services', opts.companyName, opts.serviceName);
+        const servicesDir = path.join(payloadRoot, 'usr', 'local', 'mesh_services');
+        const companyDir = path.join(servicesDir, opts.companyName);
+        const installDir = path.join(companyDir, opts.serviceName);
         const launchDaemons = path.join(payloadRoot, 'Library', 'LaunchDaemons');
         const launchAgents = path.join(payloadRoot, 'Library', 'LaunchAgents');
         const tokens = { serviceName: opts.serviceName, companyName: opts.companyName, executableName: opts.executableName };
@@ -340,9 +352,16 @@ async function createMacOSInstaller(opts) {
             await fsp.copyFile(backgroundPath, path.join(resourcesDir, 'background'));
         }
 
+        // The server can run with umask 077. Keep it private, but do not
+        // propagate its directory modes into the macOS payload and BOM.
+        for (const dir of [path.join(payloadRoot, 'usr'), path.join(payloadRoot, 'usr', 'local'),
+            path.join(payloadRoot, 'Library'), launchDaemons, launchAgents]) {
+            await fsp.chmod(dir, 0o755);
+        }
+        for (const dir of [servicesDir, companyDir, installDir]) { await fsp.chmod(dir, 0o711); }
         await chmodIfExists(path.join(installDir, opts.executableName), 0o755);
         await chmodIfExists(path.join(scriptsRoot, 'postinstall'), 0o755);
-        await chmodIfExists(path.join(installDir, opts.executableName + '.msh'), 0o644);
+        await fsp.chmod(path.join(installDir, opts.executableName + '.msh'), 0o600);
         await chmodIfExists(path.join(launchDaemons, opts.serviceName + '.plist'), 0o644);
         await chmodIfExists(path.join(launchAgents, opts.serviceName + '-launchagent.plist'), 0o644);
 

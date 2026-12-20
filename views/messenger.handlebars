@@ -52,6 +52,18 @@
             </tr>
         </table>
     </div>
+    <dialog id="cameraInvite" aria-labelledby="cameraTitle" style="max-width:min(360px,85vw);border:1px solid #337161;border-radius:10px">
+        <strong id="cameraTitle">Собеседник просит показать видео с камеры</strong>
+        <p>Получатель — <b id="cameraRecipient"></b>. Видео без микрофона и показа экрана пойдёт через сервер этого чата. Включайте камеру только для знакомого собеседника. Если скрыть вкладку, передача остановится.</p>
+        <button type="button" autofocus onclick="Q('cameraInvite').close()">Отклонить</button>
+        <button type="button" onclick="acceptCamera(event)">Открыть предпросмотр</button>
+    </dialog>
+    <img id="cameraView" alt="Видео с камеры собеседника" style="display:none;position:absolute;top:44px;left:2%;width:96%;max-height:70vh;object-fit:contain;background:#080e11">
+    <div id="cameraLive" style="display:none;position:fixed;bottom:40px;left:8px;z-index:5;padding:8px;background:#90132b;color:white;border-radius:6px" role="status">
+        <span id="cameraState">Камера включена</span>
+        <button type="button" id="cameraSend" hidden onclick="sendPreview(event)">Начать передачу</button>
+        <button type="button" onclick="hangUpButtonClick(1)">Остановить видео</button>
+    </div>
     <div id="remoteVideo" style="position:absolute;right:24px;top:45px;width:320px;height:calc(240px + 30px);background-color:gray;border-radius:12px 12px 12px 12px;box-shadow:3px 3px 10px gray;display:none">
         <div style="position:absolute;right:0;left:0;top:2.5px;text-align:center">Удаленный</div>
         <video id="remoteVideoCanvas" autoplay style="position:absolute;top:20px;left:0;width:100%;height:calc(100% - 30px);background-color:black" onclick="remotePlay(event)"></video>
@@ -69,6 +81,45 @@
         var socket = null;                  // Websocket object
         var state = 0;                      // Connection state. 0 = Disconnected, 1 = Connecting, 2 = Connected.
         var args = XparseUriArgs();
+        var cameraRequested = false, cameraAccepted = false, mediaGeneration = 0, cameraTimer;
+        Q('cameraInvite').onclose = function () {
+            if (!cameraAccepted && state == 2) send({ action: 'cameraDeclined' });
+        };
+        function acceptCamera(e) {
+            if (!args.camera || args.askcamera || !cameraRequested || !e.isTrusted || !Q('cameraInvite').open ||
+                state !== 2 || localStream || document.hidden || !document.hasFocus()) return;
+            cameraAccepted = true;
+            Q('cameraInvite').close();
+            startLocalStream({ video: true, audio: false });
+        }
+        function sendPreview(e) {
+            if (!e.isTrusted || !cameraAccepted || Q('cameraSend').hidden || state !== 2 ||
+                document.hidden || !document.hasFocus() || !localStream || !Q('localVideoCanvas').videoWidth) return;
+            Q('cameraSend').hidden = true;
+            Q('cameraState').textContent = 'Идёт передача видео';
+            shareCameraPreview(Q('localVideoCanvas'), localStream);
+        }
+        window.addEventListener('pagehide', function () { hangUpButtonClick(1, true); });
+        document.addEventListener('visibilitychange', function () {
+            if (document.hidden && cameraAccepted && localStream) hangUpButtonClick(1);
+        });
+        // Camera-only invitations use the authenticated chat relay, even
+        // where a direct ICE connection is unavailable. Drop delayed frames.
+        function shareCameraPreview(video, stream) {
+            var canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
+            cameraTimer = setInterval(function () {
+                if (state !== 2 || !socket || socket.readyState !== 1 || stream !== localStream || document.hidden) {
+                    hangUpButtonClick(1);
+                    return;
+                }
+                if (socket.bufferedAmount > 64000 || !video.videoWidth || !video.videoHeight) return;
+                var scale = Math.min(1, 640 / video.videoWidth, 480 / video.videoHeight);
+                canvas.width = Math.round(video.videoWidth * scale);
+                canvas.height = Math.round(video.videoHeight * scale);
+                ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                sendws({ action: 'cameraFrame', jpeg: canvas.toDataURL('image/jpeg', 0.65) });
+            }, 200);
+        }
         if (args.key && (isAlphaNumeric(args.key) == false)) { delete args.key; }
         if (args.locale && (isAlphaNumeric(args.locale) == false)) { delete args.locale; }
         var pushMessaging = (args.pmt == 1);
@@ -158,6 +209,7 @@
 
         // Trap document key presses
         document.onkeypress = function ondockeypress(e) {
+            if (Q('cameraInvite').open || e.target.tagName === 'BUTTON') return;
             if (notificationSupport) {
                 if (Notification) { QV('notifyButton', Notification.permission != 'granted'); }
                 if (notification != null) { notification.close(); notification = null; }
@@ -292,7 +344,11 @@
 
             webrtc.id = id;
             webrtc.onicecandidate = function (e) { try { if (e.candidate != null) { sendws({ action: 'webRtcIce', ice: e.candidate, id: this.id }); } } catch (ex) { } }
-            webrtc.oniceconnectionstatechange = function () { if (webrtc && webrtc.iceConnectionState == 'failed') { webrtc.close(); if (webrtcSessions[webrtc.id]) { delete webrtcSessions[webrtc.id]; } } }
+            webrtc.oniceconnectionstatechange = function () {
+                if (webrtc.iceConnectionState == 'failed' && webrtcSessions[id] === webrtc) {
+                    if (id === 0) disconnect(); else hangUpButtonClick(id);
+                }
+            }
             webrtc.ondatachannel = function (ev) {
                 //console.log('ondatachannel');
                 webchannel = ev.channel;
@@ -367,10 +423,11 @@
 
         // Disconnect everything
         function disconnect() {
+            Q('cameraInvite').close();
             serverRecording = false;
             QV('recordIcon', false);
             if (state > 0) { displayControl("Подключение прервано."); }
-            if (state > 1) { setTimeout(start, 500); }
+            if (state > 1 && !args.camera) { setTimeout(start, 500); }
             cancelAllFileTransfers();
             hangUpButtonClick(0, true); // Data channel
             hangUpButtonClick(1, true); // Local audio/video
@@ -425,8 +482,32 @@
                     return;
                 }
 
+                // Camera invitations have a dedicated relay. Do not negotiate
+                // an additional WebRTC media channel in this mode.
+                if (args.camera && ['random', 'webRtcSdp', 'webRtcIce', 'rtcSwitch'].includes(data.action)) return;
                 // Handle command
                 switch (data.action) {
+                    case 'cameraInvite': {
+                        if (!args.camera || args.askcamera || state !== 2 || cameraRequested || localStream) break;
+                        cameraRequested = true;
+                        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || self !== top) {
+                            displayControl("Камера недоступна. Откройте чат отдельно по HTTPS.");
+                            send({ action: 'cameraDeclined' });
+                        } else {
+                            Q('cameraRecipient').textContent = decodeURIComponent(args.id).split('/').pop();
+                            Q('cameraInvite').showModal();
+                        }
+                        break;
+                    }
+                    case 'cameraFrame': {
+                        if (args.camera && args.askcamera === 1 && typeof data.jpeg === 'string' &&
+                            data.jpeg.length < 500000 && data.jpeg.startsWith('data:image/jpeg;base64,')) {
+                            Q('cameraView').src = data.jpeg;
+                            QV('cameraView', true);
+                        }
+                        break;
+                    }
+                    case 'cameraDeclined': { displayControl("Собеседник отклонил запрос или камера недоступна."); break; }
                     case 'chat': { displayRemote(data.msg); updateRemoteOutText(false); break; } // Incoming chat message.
                     case 'outtext': { updateRemoteOutText(data.value); break; }
                     case 'ctrl': {
@@ -675,7 +756,6 @@
                     webrtc.onnotificationneeded = null;
                 }
 
-                if ((id == 1) && localStream) { var tracks = localStream.getTracks(); for (var i in tracks) { tracks[i].stop(); } localStream = null; }
                 if ((id == 2) && remoteStream) { var tracks = remoteStream.getTracks(); for (var i in tracks) { tracks[i].stop(); } remoteStream = null; }
 
                 if ((multiWebRtc == true) || (id == 0)) {
@@ -685,11 +765,20 @@
             }
 
             if (id == 1) {
+                clearInterval(cameraTimer);
+                cameraAccepted = false;
+                Q('cameraSend').hidden = true;
+                mediaGeneration++;
+                if (localStream && localStream.getTracks) localStream.getTracks().forEach(function (track) { track.stop(); });
+                QV('cameraLive', false);
+                localVideo.srcObject = null;
                 localVideo.removeAttribute('src');
                 localVideo.removeAttribute('srcObject');
                 if (localStream != null) { localStream = null; }
                 displayLocalVideo(false);
             } else if (id == 2) {
+                QV('cameraView', false);
+                Q('cameraView').removeAttribute('src');
                 remoteVideo.removeAttribute('src');
                 remoteVideo.removeAttribute('srcObject');
                 displayRemoteVideo(false);
@@ -701,25 +790,44 @@
 
         // Setup local audio/video
         function startLocalStream(constraints) {
+            if (args.camera && (!cameraAccepted || args.askcamera || constraints.video !== true || constraints.audio !== false)) return;
             var channel = (multiWebRtc == true) ? 1 : 0;
             if (localStream != null) return;
             if ((multiWebRtc == true) && (webrtcSessions[1] != null)) return;
-            if (navigator.mediaDevices.getUserMedia) {
+            if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+                var generation = ++mediaGeneration;
                 localStream = 1;
                 updateControls();
                 navigator.mediaDevices.getUserMedia(constraints)
                 .then(function (stream) {
+                    if (generation !== mediaGeneration || state !== 2) {
+                        stream.getTracks().forEach(function (track) { track.stop(); });
+                        return;
+                    }
                     localStream = stream;
                     var tracks = localStream.getTracks();
-                    var webrtc = startWebRTC(channel);
                     if (constraints.video == true) {
+                        QV('cameraLive', true);
+                        stream.getVideoTracks().forEach(function (track) {
+                            track.onended = function () { if (stream === localStream) hangUpButtonClick(1); };
+                        });
                         var video = Q('localVideoCanvas');
                         video.srcObject = stream;
                         video.onloadedmetadata = function (e) { video.play(); };
                         displayLocalVideo(true);
+                        if (cameraAccepted && args.camera && constraints.audio === false) {
+                            if (document.hidden) { hangUpButtonClick(1); return; }
+                            Q('cameraState').textContent = 'Предпросмотр. Собеседник пока не видит видео.';
+                            Q('cameraSend').hidden = false;
+                            return;
+                        }
                     }
+                    var webrtc = startWebRTC(channel);
+                    if (!webrtc) { hangUpButtonClick(1); return; }
                     for (var i in tracks) { webrtc.addTrack(tracks[i], localStream); }
-                }, function (err) {
+                }).catch(function (err) {
+                    if (generation !== mediaGeneration) return;
+                    if (cameraAccepted) send({ action: 'cameraDeclined' });
                     displayControl(err.message + '.');
                     hangUpButtonClick(1);
                 });
@@ -732,6 +840,7 @@
             updateControls();
             if ((typeof args.id == 'string') && (args.id.length > 0)) {
                 var url = window.location.protocol.replace('http', 'ws') + '//' + window.location.host + window.location.pathname.substring(0, window.location.pathname.lastIndexOf('/')) + '/meshrelay.ashx?id=' + args.id;
+                if (args.camera) url += '&camera=' + args.camera;
                 if ((args.auth != null) && (args.auth != '')) { url += '&auth=' + args.auth; }
                 socket = new WebSocket(url);
                 socket.onopen = function () { state = 1; displayControl("В ожидании другой стороны..."); }
@@ -746,8 +855,13 @@
                         hangUpButtonClick(2, true);
                         displayControl("Подключено.");
                         state = 2;
+                        if (args.camera && args.askcamera === 1 && !cameraRequested) {
+                            cameraRequested = true;
+                            sendws({ action: 'cameraInvite' });
+                            displayControl("Отправлен запрос камеры без микрофона. Ожидается согласие.");
+                        }
                         updateControls();
-                        sendws({ action: 'random', random: random }); // Send a random number. Higher number starts the WebRTC session.
+                        if (!args.camera) sendws({ action: 'random', random: random });
                         updateLocalOutText();
                         updateRemoteOutText();
                         return;

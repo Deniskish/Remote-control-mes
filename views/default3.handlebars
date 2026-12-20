@@ -64,6 +64,8 @@
     <script keeplink=1 type="text/javascript" src="scripts/marked{{{min}}}.js"></script>
     <script type="text/javascript" src="js/ui-components.js"></script>
     <script keeplink=1 type="text/javascript" src="scripts/monitoring-ui.js"></script>
+    <link rel="stylesheet" href="styles/mes-hub.css" />
+    <script keeplink=1 src="scripts/mes-hub.js"></script>
     {{{customJSTags}}}
     <title>{{{title}}}</title>
 </head>
@@ -3239,6 +3241,7 @@
         }
 
         function onStateChanged(server, state, prevState, errorCode) {
+            if (state === 0 && window.mesHub) window.mesHub.disconnect();
             if (state == 0) {
                 // Control web socket disconnected
                 setDialogMode(0); // Close any dialog boxes if present
@@ -3501,6 +3504,7 @@
         }
 
         function onMessage(server, message) {
+            if (window.mesHub) window.mesHub.message(message);
             switch (message.action) {
                 case 'trace': {
                     serverTrace.unshift(message);
@@ -5029,7 +5033,7 @@
                     if (y.length == 0) { y.push("Пусто"); }
                     x += addHtmlValue("Согласие пользователя", y.join(', '));
                     var type = ''; if (message.p <= 7) { type = ['', "Связь с удаленным терминалом", "Ссылка на удаленный рабочий стол", "Ссылка на Удаленный рабочий стол + Терминал", "Ссылка на Файлы", "Ссылка на Терминал + Файлы", "Ссылка на Удаленный рабочий стол + Файлы", "Ссылка на Удаленный рабочий стол + Терминал + Файлы"][message.p]; } else if (message.p == 8) { type = format("HTTP/{0} link", message.port); } else if (message.p == 16) { type = format("HTTPS/{0}", message.port); }
-                    x += '<div id=agentInvitationLinkDiv style="text-align:center;font-size:large;margin:16px"><a href="' + message.url + '" id=agentInvitationLink rel="noreferrer noopener" target="_blank" style=cursor:pointer>' + type + '</a> <i class="fa-regular fa-copy" title="' + "Скопировать ссылку в буфер обмена" + '" style=cursor:pointer onclick=d2CopyInviteToClip()></i></div></div>';
+                    x += '<div id=agentInvitationLinkDiv style="text-align:center;font-size:large;margin:16px"><a href="' + EscapeHtml(mesShareUrl(message.url)) + '" id=agentInvitationLink rel="noreferrer noopener" target="_blank" style=cursor:pointer>' + type + '</a> <i class="fa-regular fa-copy" title="' + "Скопировать ссылку в буфер обмена" + '" style=cursor:pointer onclick=d2CopyInviteToClip()></i></div></div>';
                     setModalContent('xxAddAgent', "Поделиться устройством", x);
                     showModal('xxAddAgentModal', 'idx_dlgOkButton');
                     break;
@@ -9504,7 +9508,7 @@
                     count = 1;
                     for (var i = 0; i < deviceShares.length; i++) {
                         var dshare = deviceShares[i], trash = '';
-                        if (dshare.url != null) { trash += '<a href="' + dshare.url + '" rel="noreferrer noopener" target=_blank title="' + "Ссылка для совместного использования устройства" + '" style=cursor:pointer><i class="fa-fw fa-solid fa-share-from-square"></i></a> '; }
+                        if (dshare.url != null) { trash += '<a href="' + EscapeHtml(mesShareUrl(dshare.url)) + '" rel="noreferrer noopener" target=_blank title="' + "Ссылка для совместного использования устройства" + '" style=cursor:pointer><i class="fa-fw fa-solid fa-share-from-square"></i></a> '; }
                         trash += '<i role=button onclick=\'return p30removeDeviceSharing(event,"' + encodeURIComponentEx(currentNode._id) + '","' + encodeURIComponentEx(dshare.publicid) + '","' + encodeURIComponentEx(dshare.guestName) + '")\' title="' + "Удалить доступ к устройству" + '" class="fa-fw fa-solid fa-trash text-danger"></i>';
                         var type = ''; if (dshare.p <= 7) { type = ['', "Терминал", "Рабочий стол", "Рабочий стол + Терминал", "Файлы", "Терминал + Файлы", "Рабочий стол + Файлы", "Рабочий стол + Терминал + Файлы"][dshare.p]; } else if (dshare.p == 8) { type = "HTTP/" + dshare.port; } else if (dshare.p == 16) { type = "HTTPS/" + dshare.port; }
                         var details = type;
@@ -13425,6 +13429,7 @@
         }
 
         function onFilesStateChange(xfiles, state) {
+            if (state === 0) mesArchiveStatus(null);
             setSessionActivity();
             QV('p13Connectspan', (state == 0) && (filesNode.mtype == 2)); // Files Connect button and dropdown
             QV('p13Connectsspan', (state == 0) && (features2 & 0x200) && (filesNode.agent != null) && (filesNode.agent.id != 3) && (filesNode.agent.id != 4) && ((features2 & 0x800000) == 0));  // Files SFTP Connect button and dropdown
@@ -14190,12 +14195,9 @@
 
             // Display a dialog message
             if (data.action == 'dialogmessage') {
+                if (mesArchiveStatus(data)) return;
                 if ((data.msg == null) && (xxdialogTag == 'fileMsgDialog')) {
                     setDialogMode(0); // Close the dialog box
-                } else if ((data.msg == 'zipping') && ((!xxdialogMode) || (xxdialogTag == 'fileMsgDialog'))) {
-                    // Show the dialog box message
-                    setModalContent('xxAddAgent', "Работа с файлами", '<div style=margin:10px>' + "Сжатие файлов ..." + '</div>');
-                    showModal('xxAddAgentModal', 'idx_dlgOkButton', () => p13fileOperationDialogEx(10));
                 } else if ((data.msg == 'unzipping') && ((!xxdialogMode) || (xxdialogTag == 'fileMsgDialog'))) {
                     // Show the dialog box message
                     setModalContent('xxAddAgent', "Работа с файлами", '<div style=margin:10px>' + "Unzipping file..." + '</div>');
@@ -14204,10 +14206,7 @@
                     // Show the dialog box message
                     setModalContent('xxAddAgent', "Работа с файлами", '<div style=margin:10px>' + "Unzipping Error" + '</div><br />' + EscapeHtml(data.error));
                     showModal('xxAddAgentModal', 'idx_dlgOkButton');
-                } else if ((data.msg == 'zippingFile') && ((!xxdialogMode) || (xxdialogTag == 'fileMsgDialog'))) {
-                    // Show the dialog box message
-                    setModalContent('xxAddAgent', "Работа с файлами", '<div style=margin:10px>' + EscapeHtml(data.file) + '</div><br /><progress value=' + EscapeHtml(data.progress) + ' style=width:100% max=100 />');
-                    showModal('xxAddAgentModal', 'idx_dlgOkButton', () => p13fileOperationDialogEx(10));
+
                 }
                 return;
             }
@@ -17509,7 +17508,7 @@
                 count = 1;
                 for (var i = 0; i < deviceShares.length; i++) {
                     var dshare = deviceShares[i], trash = '';
-                    if (dshare.url != null) { trash += '<a href="' + dshare.url + '" rel="noreferrer noopener" target=_blank title="' + "Ссылка для совместного использования устройства" + '" style=cursor:pointer><img src=images/link2.png border=0 height=10 width=10></a> '; }
+                    if (dshare.url != null) { trash += '<a href="' + EscapeHtml(mesShareUrl(dshare.url)) + '" rel="noreferrer noopener" target=_blank title="' + "Ссылка для совместного использования устройства" + '" style=cursor:pointer><img src=images/link2.png border=0 height=10 width=10></a> '; }
                     trash += '<a href=# onclick=\'return p30removeDeviceSharing(event,"' + encodeURIComponentEx(dshare.nodeid) + '","' + encodeURIComponentEx(dshare.publicid) + '","' + encodeURIComponentEx(dshare.guestName) + '")\' title="' + "Удалить доступ к устройству" + '" style=cursor:pointer><img src=images/trash.png border=0 height=10 width=10></a>';
                     var type = ''; if (dshare.p <= 7) { type = ['', "Терминал", "Рабочий стол", "Рабочий стол + Терминал", "Файлы", "Терминал + Файлы", "Рабочий стол + Файлы", "Рабочий стол + Терминал + Файлы"][dshare.p]; } else if (dshare.p == 8) { type = "HTTP/" + dshare.port; } else if (dshare.p == 16) { type = "HTTPS/" + dshare.port; }
                     var details = type;
@@ -24370,6 +24369,18 @@
         function isMacNode(node) { if ((node.mtype != 2) || (node.agent == null) || (node.agent.id == null)) return false; return ([11,16,29].indexOf(node.agent.id) >= 0); }
 
         function downloadFile(link, name, closeDialog) {
+            // A slow device may need more than ten seconds to send headers.
+            // Let the browser own the download independently of the files tab.
+            if (link.startsWith('devicefile.ashx?')) {
+                var anchor = document.createElement('a');
+                anchor.href = link;
+                anchor.download = '';
+                document.body.appendChild(anchor);
+                anchor.click();
+                anchor.remove();
+                if (closeDialog) setDialogMode(0);
+                return;
+            }
             var element = document.createElement('iframe');
             element.style.cssText = 'display:none;width:0;height:0;border:0;visibility:hidden;';
             element.src = link;

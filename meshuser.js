@@ -2129,8 +2129,12 @@ module.exports.CreateMeshUser = function (parent, db, ws, req, args, domain, use
                         return;
                     }
 
-                    // User-to-device chat is not support in LAN-only mode yet. We need the agent to replace the IP address of the server??
-                    if (args.lanonly == true) { return; }
+                    // A loopback-only development server is reachable by a local agent only.
+                    const localCamera = command.camera === true && args.portbind === '127.0.0.1' &&
+                        args.tlsoffload === true && req.clientIp === '127.0.0.1' &&
+                        ['localhost:' + args.port, '127.0.0.1:' + args.port].includes(req.headers.host) &&
+                        parent.wsagents[command.nodeid] && parent.wsagents[command.nodeid].remoteaddr === '127.0.0.1';
+                    if (args.lanonly == true && !localCamera) { return; }
 
                     // Setup a user-to-node session
                     parent.GetNodeWithRights(domain, user, command.nodeid, function (node, rights, visible) {
@@ -2142,6 +2146,17 @@ module.exports.CreateMeshUser = function (parent, db, ws, req, args, domain, use
                         var xdomain = (domain.dns == null) ? domain.id : '';
                         if (xdomain != '') xdomain += "/";
                         var url = "https://" + parent.getWebServerName(domain, req) + ":" + httpsPort + "/" + xdomain + "messenger?id=meshmessenger/" + encodeURIComponent(command.nodeid) + "/" + encodeURIComponent(user._id);
+                        if (command.camera === true) {
+                            if (!node || !visible || !(rights & MESHRIGHT_REMOTECONTROL) || !common.validateString(command.responseid, 1, 64)) return;
+                            const room = 'meshmessenger/' + node._id + '/' + user._id;
+                            if (localCamera) url = 'http://127.0.0.1:' + args.port + '/' + xdomain + 'messenger?id=' + encodeURIComponent(room);
+                            const call = parent.crypto.randomBytes(16).toString('hex');
+                            const ticket = role => parent.parent.encodeCookie({
+                                cameraRoom: room, cameraRole: role, cameraCall: call, once: call + role
+                            }, parent.parent.loginCookieEncryptionKey);
+                            url += '&camera=' + encodeURIComponent(ticket('camera'));
+                            ws.send(JSON.stringify({ action: 'cameraInvite', responseid: command.responseid, room, ticket: ticket('viewer') }));
+                        }
 
                         // Open a web page on the remote device
                         routeCommandToNode({ 'action': 'openUrl', 'nodeid': command.nodeid, 'userid': user._id, 'username': user.name, 'url': url });
@@ -2996,12 +3011,8 @@ module.exports.CreateMeshUser = function (parent, db, ws, req, args, domain, use
                             // Get the device interface information
                             db.Get('if' + node._id, function (err, nodeifs) {
                                 if ((nodeifs != null) && (nodeifs.length == 1)) {
-                                    var macs = [], nodeif = nodeifs[0];
-                                    if (nodeif.netif) {
-                                        for (var j in nodeif.netif) { if (nodeif.netif[j].mac && (nodeif.netif[j].mac != '00:00:00:00:00:00') && (macs.indexOf(nodeif.netif[j].mac) == -1)) { macs.push(nodeif.netif[j].mac); } }
-                                    } else if (nodeif.netif2) {
-                                        for (var j in nodeif.netif2) { for (var k in nodeif.netif2[j]) { if (nodeif.netif2[j][k].mac && (nodeif.netif2[j][k].mac != '00:00:00:00:00:00') && (macs.indexOf(nodeif.netif2[j][k].mac) == -1)) { macs.push(nodeif.netif2[j][k].mac); } } }
-                                    }
+                                    const macs = common.wakeMacAddresses(nodeifs[0]);
+                                    let j;
                                     if (macs.length == 0) {
                                         if (command.nodeids.length == 1) { try { ws.send(JSON.stringify({ action: 'wakedevices', responseid: command.responseid, result: 'No known MAC addresses for this device' })); } catch (ex) { } }
                                         return;
@@ -3024,7 +3035,7 @@ module.exports.CreateMeshUser = function (parent, db, ws, req, args, domain, use
                                             try { agent.send(JSON.stringify({ action: 'wakeonlan', macs: macs })); wakeCount++; } catch (ex) { }
                                         }
                                     }
-                                    if (command.nodeids.length == 1) { try { ws.send(JSON.stringify({ action: 'wakedevices', responseid: command.responseid, result: 'Used ' + wakeCount + ' device(s) to send wake packets' })); } catch (ex) { } }
+                                    if (command.nodeids.length == 1) { try { ws.send(JSON.stringify({ action: 'wakedevices', responseid: command.responseid, result: 'Used ' + wakeCount + ' device(s) to send wake packets', relays: wakeCount, serverSent: parent.parent.meshScanner != null })); } catch (ex) { } }
                                 } else {
                                     if (command.nodeids.length == 1) { try { ws.send(JSON.stringify({ action: 'wakedevices', responseid: command.responseid, result: 'No network information for this device' })); } catch (ex) { } }
                                 }
