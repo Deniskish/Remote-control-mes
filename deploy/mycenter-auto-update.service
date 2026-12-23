@@ -1,14 +1,14 @@
 [Unit]
 Description=Deploy a verified MyCenter main commit
 Wants=network-online.target
-After=network-online.target docker.service mycenter.service
-ConditionPathExists=/opt/mycenter/deploy/.env
-ConditionPathExists=/opt/mycenter/deploy/current-tools/update.sh
+After=network-online.target docker.service
+ConditionPathExists=/opt/froncontrol/deploy/.env
+ConditionPathExists=/opt/froncontrol/releases/current-tag
 
 [Service]
 Type=oneshot
 User=root
-WorkingDirectory=/opt/mycenter/src
+WorkingDirectory=/opt/froncontrol/releases/src
 ExecStart=/usr/local/sbin/mycenter-auto-update --apply
 TimeoutStartSec=infinity
 UMask=0077
