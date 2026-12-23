@@ -1,0 +1,10 @@
+[Unit]
+Description=Check for verified MyCenter releases every five minutes
+
+[Timer]
+OnBootSec=5min
+OnUnitInactiveSec=5min
+Unit=mycenter-auto-update.service
+
+[Install]
+WantedBy=timers.target
