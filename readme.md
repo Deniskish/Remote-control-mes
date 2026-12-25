@@ -1,4 +1,20 @@
-# MeshCentral
+# FyControl
+
+FyControl — веб-консоль удалённого управления компьютерами на базе
+[MeshCentral](https://github.com/Ylianst/MeshCentral). Личный и рабочий серверы
+могут использовать одну сборку с разными настройками в `settings.features`.
+Имя в шапке и на странице входа задаёт `domains[""].title`. Без него
+сервер показывает FyControl.
+
+- [Модули консоли, мультиэкран, карта и RDP](docs/MES_WORKSPACE.md)
+- [Установка через Docker](deploy/README.md) и [автоматическое обновление](deploy/AUTODEPLOY.md)
+- [Архитектура сервера](docs/ARCHITECTURE_AUDIT.md) и [устройство MeshAgent](docs/MESHAGENT_ARCHITECTURE_AUDIT.md)
+- [Резервные копии](docs/MYCENTER_BACKUP_RESTORE.md) и [лицензии](docs/MYCENTER_LICENSES.md)
+
+В инструкциях для прежних версий встречается имя MyCenter. Имена пакетов,
+томов и служб сохранены для совместимости с установленными серверами.
+
+## MeshCentral
 
 ## Table of Contents
 

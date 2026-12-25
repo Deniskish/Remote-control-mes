@@ -409,8 +409,8 @@
             x += addInfo("NodeID", recFileMetadata.nodeid);
             if (recFileMetadata.protocol) {
                 var p = recFileMetadata.protocol;
-                if (p == 1) { p = "Терминал Remote Control"; }
-                else if (p == 2) { p = "Рабочий стол Remote Control"; }
+                if (p == 1) { p = "Терминал FyControl"; }
+                else if (p == 2) { p = "Рабочий стол FyControl"; }
                 else if (p == 6) { p = "PowerShell администратора"; }
                 else if (p == 8) { p = "Консоль от Пользователя"; }
                 else if (p == 9) { p = "PowerShell пользователя"; }
@@ -677,7 +677,7 @@
             QH('timespan', '00:00:00');
             QV('metadatadiv', true);
             if (urlargs.stream == null) {
-                QH('metadatadiv', '<span style=\"font-family:Lucida Console,Cascadia Mono,Courier New,monospace;font-size:28px\">Проигрыватель сеансов Remote Control</span><br /><br /><span style=color:gray>' + "Перетащите файл .mcrec сюда или нажмите \\\"Открыть файл…\\\"" + '</span>');
+                QH('metadatadiv', '<span style=\"font-family:Lucida Console,Cascadia Mono,Courier New,monospace;font-size:28px\">Проигрыватель сеансов FyControl</span><br /><br /><span style=color:gray>' + "Перетащите файл .mcrec сюда или нажмите \\\"Открыть файл…\\\"" + '</span>');
             } else {
                 QH('metadatadiv', '');
             }

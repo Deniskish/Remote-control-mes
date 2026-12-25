@@ -4,6 +4,9 @@ This directory deploys the current MyCenter checkout directly on Ubuntu Server
 24.04 LTS x86_64. It does not pull an upstream MeshCentral image, modify the
 MeshAgent protocol, expose MPS, or use MeshCentral self-update.
 
+See [console modules](../docs/MES_WORKSPACE.md) for personal and MES configurations.
+The production template enables all three modules.
+
 ## Architecture
 
 - Image: `mycenter:<12-character-git-commit>`.

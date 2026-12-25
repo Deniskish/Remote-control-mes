@@ -811,6 +811,28 @@
           "default": false,
           "description": "When set to true, a prometheus metrics endpoint will be available \"0.0.0.0:9464/metrics\". If you specify a number instead, the prometheus metrics will listen on this port instead of the default 9464."
         },
+        "features": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Console modules for the whole server. Omitting this block preserves the legacy MES console with all modules enabled.",
+          "properties": {
+            "mes": {
+              "type": "boolean",
+              "default": false,
+              "description": "Enable MES branding and allow industrial modules."
+            },
+            "monitoring": {
+              "type": "boolean",
+              "default": true,
+              "description": "Enable the equipment dashboard, registry and telemetry API. Requires mes to be true."
+            },
+            "multiScreen": {
+              "type": "boolean",
+              "default": true,
+              "description": "Enable the multi-device workspace with tabs and map, independently of MES."
+            }
+          }
+        },
         "monitoringApiToken": {
           "type": "string",
           "minLength": 1,

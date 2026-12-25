@@ -70,20 +70,21 @@ module.exports.CreateWebServer = function (parent, db, args, certificates, doneF
     obj.db = db;
     obj.app = obj.express();
 
-    var monitoringApiToken = process.env.MESHCENTRAL_MONITORING_API_TOKEN;
-    //  Monitoring теперь принимает, сохраняет и отображает пять новых групп телеметрии без изменения маршрутов, авторизации и существующей ONLINE/OFFLINE-логики.
-    if ((typeof monitoringApiToken !== 'string') || !/^\S+$/.test(monitoringApiToken)) {
-        monitoringApiToken = ((parent.config != null) && (parent.config.settings != null) && (typeof parent.config.settings.monitoringapitoken === 'string')) ? parent.config.settings.monitoringapitoken : null;
+    const consoleFeatures = require('./console-features.js').resolveConsoleFeatures(parent.config.settings.features);
+    let monitoringJsonParser;
+    // Создание сервиса читает или создаёт monitoring-machines.json.
+    // При выключенном модуле даже существующий реестр не трогаем.
+    if (consoleFeatures.monitoring) {
+        const token = process.env.MESHCENTRAL_MONITORING_API_TOKEN;
+        obj.monitoringService = require('./monitoring-service.js').CreateMonitoringService({
+            apiToken: (typeof token === 'string' && /^\S+$/.test(token)) ? token : parent.config.settings.monitoringapitoken,
+            storageFile: obj.path.join(parent.datapath, 'monitoring-machines.json'),
+            warn: function (message) {
+                if (typeof parent.addServerWarning === 'function') { parent.addServerWarning(message); } else { console.warn('WARNING: ' + message); }
+            }
+        });
+        monitoringJsonParser = obj.bodyParser.json({ limit: '64kb', strict: true, type: 'application/json' });
     }
-
-    obj.monitoringService = require('./monitoring-service.js').CreateMonitoringService({
-        apiToken: monitoringApiToken,
-        storageFile: obj.path.join(parent.datapath, 'monitoring-machines.json'),
-        warn: function (message) {
-            if (typeof parent.addServerWarning === 'function') { parent.addServerWarning(message); } else { console.warn('WARNING: ' + message); }
-        }
-    });
-    const monitoringJsonParser = obj.bodyParser.json({ limit: '64kb', strict: true, type: 'application/json' });
     if (obj.args.agentport) { obj.agentapp = obj.express(); }
     if (args.compression === true) {
         obj.app.use(require('compression')({ filter: function (req, res) {
@@ -3403,6 +3404,7 @@ module.exports.CreateWebServer = function (parent, db, args, certificates, doneF
                     serverRedirPort: args.redirport,
                     serverPublicPort: httpsPort,
                     serverfeatures: serverFeatures,
+                    consoleFeatures: consoleFeatures,
                     features: allFeatures.features,
                     features2: allFeatures.features2,
                     features3: allFeatures.features3,
@@ -4073,9 +4075,9 @@ module.exports.CreateWebServer = function (parent, db, args, certificates, doneF
         if (domain == null) { parent.debug('web', 'handleManifestRequest: no domain'); res.sendStatus(404); return; }
         parent.debug('web', 'handleManifestRequest()');
         var manifest = {
-            "name": (domain.title != null) ? domain.title : 'Remote Control',
-            "short_name": (domain.title != null) ? domain.title : 'Remote Control',
-            "description": "Remote Control — локальная система управления и мониторинга.",
+            "name": (domain.title != null) ? domain.title : 'FyControl',
+            "short_name": (domain.title != null) ? domain.title : 'FyControl',
+            "description": "FyControl — локальная система управления и мониторинга.",
             "scope": ".",
             "start_url": "/",
             "display": "fullscreen",
@@ -4600,7 +4602,7 @@ module.exports.CreateWebServer = function (parent, db, args, certificates, doneF
         if ((urlName == null) || (domain.redirects[urlName] == null) || (urlName[0] == '_')) { res.sendStatus(404); return; }
         if (domain.redirects[urlName] == '~showversion') {
             // Show the current version
-            res.end('Remote Control v' + obj.parent.currentVer);
+            res.end('FyControl v' + obj.parent.currentVer);
         } else {
             // Perform redirection
             res.redirect(domain.redirects[urlName] + urlArgs + getQueryPortion(req));
@@ -6015,7 +6017,7 @@ module.exports.CreateWebServer = function (parent, db, args, certificates, doneF
         try {
             const deviceCookie = parent.encodeCookie({ a: 'checkAuth', c: cookie.c, u: cookie.u, n: cookie.n, s: cookie.s });
             var code = Buffer.from(cookie.c, 'base64').toString();
-            var payload = { notification: { title: (domain.title ? domain.title : 'Remote Control'), body: "Аутентификация — " + code }, data: { url: '2fa://auth?code=' + cookie.c + '&c=' + deviceCookie } };
+            var payload = { notification: { title: (domain.title ? domain.title : 'FyControl'), body: "Аутентификация — " + code }, data: { url: '2fa://auth?code=' + cookie.c + '&c=' + deviceCookie } };
             var options = { priority: 'High', timeToLive: 60 }; // TTL: 1 minute
             parent.firebase.sendToDevice(user.otpdev, payload, options, function (id, err, errdesc) {
                 if (err == null) {
@@ -7426,10 +7428,13 @@ module.exports.CreateWebServer = function (parent, db, args, certificates, doneF
                 parent.pluginHandler.callHook('hook_setupHttpHandlers', obj, parent);
             }
             if (parent.multiServer != null) { obj.app.ws('/meshserver.ashx', function (ws, req) { parent.multiServer.CreatePeerInServer(parent.multiServer, ws, req, obj.args.tlsoffload == null); }); }
-            // Register the default-domain Monitoring API independently of the per-domain page bindings.
-            // Named path domains get their prefixed API routes in the loop below.
-            obj.app.get('/api/v1/machines', handleMonitoringSessionAuthentication, handleMonitoringMachinesRequest);
-            obj.app.post('/api/v1/machines/status', handleMonitoringApiTokenAuthentication, parseMonitoringMachineStatusJson, handleMonitoringMachineStatusRequest);
+            // Одна проверка для корня, DNS-доменов и доменов с префиксом пути.
+            function registerMonitoringRoutes(prefix) {
+                if (!consoleFeatures.monitoring) return;
+                obj.app.get(prefix + 'api/v1/machines', handleMonitoringSessionAuthentication, handleMonitoringMachinesRequest);
+                obj.app.post(prefix + 'api/v1/machines/status', handleMonitoringApiTokenAuthentication, parseMonitoringMachineStatusJson, handleMonitoringMachineStatusRequest);
+            }
+            registerMonitoringRoutes('/');
             for (var i in parent.config.domains) {
                 if ((parent.config.domains[i].dns != null) || (parent.config.domains[i].share != null)) { continue; } // This is a subdomain with a DNS name, no added HTTP bindings needed.
                 var domain = parent.config.domains[i];
@@ -7483,10 +7488,7 @@ module.exports.CreateWebServer = function (parent, db, args, certificates, doneF
                 obj.app.ws(url + 'apf.ashx', function (ws, req) { obj.parent.mpsserver.onWebSocketConnection(ws, req); })
                 obj.app.get(url + 'webrelay.ashx', function (req, res) { res.send('Websocket connection expected'); });
                 obj.app.get(url + 'health.ashx', function (req, res) { res.send('ok'); }); // TODO: Perform more server checking.
-                if (url !== '/') {
-                    obj.app.get(url + 'api/v1/machines', handleMonitoringSessionAuthentication, handleMonitoringMachinesRequest);
-                    obj.app.post(url + 'api/v1/machines/status', handleMonitoringApiTokenAuthentication, parseMonitoringMachineStatusJson, handleMonitoringMachineStatusRequest);
-                }
+                if (url !== '/') registerMonitoringRoutes(url);
                 obj.app.ws(url + 'webrelay.ashx', function (ws, req) { PerformWSSessionAuth(ws, req, false, handleRelayWebSocket); });
                 obj.app.ws(url + 'webider.ashx', function (ws, req) { PerformWSSessionAuth(ws, req, false, function (ws1, req1, domain, user, cookie, authData) { obj.meshIderHandler.CreateAmtIderSession(obj, obj.db, ws1, req1, obj.args, domain, user); }); });
                 obj.app.ws(url + 'control.ashx', function (ws, req) {
@@ -9003,7 +9005,7 @@ module.exports.CreateWebServer = function (parent, db, args, certificates, doneF
                                                 // Cause push notification to device
                                                 const code = Buffer.from(obj.common.zeroPad(getRandomSixDigitInteger(), 6)).toString('base64');
                                                 const authCookie = parent.encodeCookie({ a: 'checkAuth', c: code, u: user._id, n: user.otpdev });
-                                                var payload = { notification: { title: "Remote Control", body: user.name + " — аутентификация" }, data: { url: '2fa://auth?code=' + code + '&c=' + authCookie } };
+                                                var payload = { notification: { title: "FyControl", body: user.name + " — аутентификация" }, data: { url: '2fa://auth?code=' + code + '&c=' + authCookie } };
                                                 var options = { priority: 'High', timeToLive: 60 }; // TTL: 1 minute
                                                 parent.firebase.sendToDevice(user.otpdev, payload, options, function (id, err, errdesc) {
                                                     if (err == null) { parent.debug('email', 'Successfully auth check send push message to device'); } else { parent.debug('email', 'Failed auth check push message to device, error: ' + errdesc); }
@@ -9159,7 +9161,7 @@ module.exports.CreateWebServer = function (parent, db, args, certificates, doneF
                                     // Cause push notification to device
                                     const code = Buffer.from(obj.common.zeroPad(getRandomSixDigitInteger(), 6)).toString('base64');
                                     const authCookie = parent.encodeCookie({ a: 'checkAuth', c: code, u: user._id, n: user.otpdev });
-                                    var payload = { notification: { title: "Remote Control", body: user.name + " — аутентификация" }, data: { url: '2fa://auth?code=' + code + '&c=' + authCookie } };
+                                    var payload = { notification: { title: "FyControl", body: user.name + " — аутентификация" }, data: { url: '2fa://auth?code=' + code + '&c=' + authCookie } };
                                     var options = { priority: 'High', timeToLive: 60 }; // TTL: 1 minute
                                     parent.firebase.sendToDevice(user.otpdev, payload, options, function (id, err, errdesc) {
                                         if (err == null) { parent.debug('email', 'Successfully auth check send push message to device'); } else { parent.debug('email', 'Failed auth check push message to device, error: ' + errdesc); }
@@ -10233,13 +10235,13 @@ module.exports.CreateWebServer = function (parent, db, args, certificates, doneF
         if (req.query.minify == '1') { minify = true; } else if (req.query.minify == '0') { minify = false; }
         xargs.min = minify ? '-min' : '';
         xargs.titlehtml = domain.titlehtml;
-        xargs.title = (domain.title != null) ? domain.title : 'Remote Control';
+        xargs.title = (domain.title != null) ? domain.title : 'FyControl';
         if (
             ((page == 'login2') && (domain.loginpicture == null) && (domain.titlehtml == null)) ||
             ((page != 'login2') && (domain.titlepicture == null) && (domain.titlehtml == null))
         ) {
             if (domain.title == null) {
-                xargs.title1 = 'Remote Control';
+                xargs.title1 = 'FyControl';
                 xargs.title2 = '';
             } else {
                 xargs.title1 = domain.title;

@@ -13,7 +13,9 @@
     <link type="text/css" href="styles/ol3-contextmenu.min.css" media="screen" rel="stylesheet" title="CSS" />
     <link type="text/css" href="styles/xterm.css" media="screen" rel="stylesheet" title="CSS" />
     <link type="text/css" href="styles/flatpickr.min.css" media="screen" rel="stylesheet" title="CSS">
+    {{#if consoleFeatures.monitoring}}
     <link type="text/css" href="styles/monitoring.css" media="screen" rel="stylesheet" title="CSS" />
+    {{/if}}
     {{{customCSSTags}}}
     <link rel="icon" type="image/x-icon" href="{{{domainurl}}}images/mycenter-favicon.ico" />
     <link rel="icon" type="image/svg+xml" href="{{{domainurl}}}images/mycenter-favicon.svg" />
@@ -53,9 +55,14 @@
     <script keeplink=1 type="text/javascript" src="scripts/ol3-contextmenu{{{min}}}.js"></script>
     <script keeplink=1 type="text/javascript" src="scripts/purify{{{min}}}.js"></script>
     <script keeplink=1 type="text/javascript" src="scripts/marked{{{min}}}.js"></script>
+    {{#if consoleFeatures.monitoring}}
     <script keeplink=1 type="text/javascript" src="scripts/monitoring-ui.js"></script>
+    {{/if}}
+    <script keeplink=1 src="scripts/console-common.js"></script>
+    {{#if consoleFeatures.multiScreen}}
     <link rel="stylesheet" href="styles/mes-hub.css" />
-    <script keeplink=1 src="scripts/mes-hub.js"></script>
+    <script keeplink=1 src="scripts/mes-hub.js" data-mes="{{consoleFeatures.mes}}"></script>
+    {{/if}}
     {{{customJSTags}}}
     <title>{{{title}}}</title>
 </head>
@@ -173,7 +180,7 @@
             </div>
             <p id="logoutControl"><span id=logoutControlSpan class="logoncontrolspan"></span><span id=idleTimeoutNotify style="color:yellow"></span></p>
             <div class=textnewui id=textnewui onmouseup=toggleBootstrapUIMode() onkeypress="if (event.key=='Enter') { toggleBootstrapUIMode(); }">
-                <b>Попробовать современный интерфейс Remote Control</b>
+                <b>Попробовать современный интерфейс FyControl</b>
             </div>
         </div>
         <div id="page_leftbar">
@@ -181,9 +188,11 @@
             <div id=LeftMenuMyDevices tabindex=0 class="lbbutton lbbuttonsel" title="Мои устройства" onmouseup=go(1,event) onkeypress="if (event.key=='Enter') { go(1); }">
                 <div class="lbtg lb2"></div>
             </div>
+            {{#if consoleFeatures.monitoring}}
             <div id=LeftMenuMonitoring tabindex=0 class="lbbutton" title="Мониторинг" onmouseup=go(7,event) onkeypress="if (event.key=='Enter') { go(7); }">
                 <div class="lbtg monitoring-left-icon"></div>
             </div>
+            {{/if}}
             <div id=LeftMenuMyAccount tabindex=0 class="lbbutton" title="Моя учетная запись" onmouseup=go(2,event) onkeypress="if (event.key=='Enter') { go(2); }">
                 <div class="lbtg lb1"></div>
             </div>
@@ -228,7 +237,9 @@
                     <table id=MainMenuSpan cellpadding=0 cellspacing=0 class=style1>
                         <tr>
                             <td tabindex=0 id=MainMenuMyDevices class="topbar_td style3x" onmouseup=go(1,event) onkeypress="if (event.key == 'Enter') go(1)">Мои устройства</td>
+                            {{#if consoleFeatures.monitoring}}
                             <td tabindex=0 id=MainMenuMonitoring class="topbar_td style3x" onmouseup=go(7,event) onkeypress="if (event.key == 'Enter') go(7)">Мониторинг</td>
+                            {{/if}}
                             <td tabindex=0 id=MainMenuMyAccount class="topbar_td style3x" onmouseup=go(2,event) onkeypress="if (event.key == 'Enter') go(2)">Моя учетная запись</td>
                             <td tabindex=0 id=MainMenuMyEvents class="topbar_td style3x" onmouseup=go(3,event) onkeypress="if (event.key == 'Enter') go(3)">Мои события</td>
                             <td tabindex=0 id=MainMenuMyFiles class="topbar_td style3x" onmouseup=go(5,event) onkeypress="if (event.key == 'Enter') go(5)">Мои файлы</td>
@@ -638,6 +649,7 @@
                     </div>
                 </div>
             </div>
+            {{#if consoleFeatures.monitoring}}
             <div id=p7 style="display:none">
                 <main class="monitoring-panel" aria-labelledby="monitoringTitle">
                     <div id=monitoringDashboard>
@@ -656,6 +668,7 @@
                         <div id=monitoringDetailContent></div>
                     </div>
                 </main>
+            {{/if}}
             </div>
             <div id=p10 style="display:none">
                 <div id=p10title>
@@ -810,8 +823,8 @@
                         </div>
                         <div>
                             <input type="button" id="autoconnectbutton1" value="Автоподключение" onclick=autoConnectDesktop(event) onkeypress="return false" onkeydown="return false" style="display:none;margin-right:4px" />
-                            <span id=connectbutton1span><input type=button id=connectbutton1 cmenu="deskConnectButton" title="Подключиться к удаленному рабочему столу с помощью MeshAgent" value="Подключиться" onclick=connectDesktop(event,3) onkeypress="return false" onkeydown="return false" disabled="disabled" /></span>
-                            <span id=connectbutton1rspan><input type=button id=connectbutton1r cmenu="altPortContextMenu" value="Подключиться по RDP" title="Подключиться используя RDP" onclick=askRdpCredentials() onkeypress="return false" onkeydown="return false" disabled="disabled" /></span>
+                            <span id=connectbutton1span><input type=button id=connectbutton1 cmenu="deskConnectButton" title="Показать текущий экран через MeshAgent" value="Экран агента" onclick=connectDesktop(event,3) onkeypress="return false" onkeydown="return false" disabled="disabled" /></span>
+                            <span id=connectbutton1rspan><input type=button id=connectbutton1r cmenu="altPortContextMenu" value="Войти по RDP" title="Войти в Windows с учётной записью удалённого компьютера" onclick=askRdpCredentials() onkeypress="return false" onkeydown="return false" disabled="disabled" /></span>
                             <span id=connectbutton1hspan><input type=button id=connectbutton1h value="Аппаратное соединение" title="Подключиться через аппаратный KVM" onclick=connectDesktop(event,2) onkeypress="return false" onkeydown="return false" disabled="disabled" /></span>
                             <span id=disconnectbutton1span><input type=button id=disconnectbutton1 cmenu="deskDisconnectButton" value="Разъединить" onclick=connectDesktop(event,0) onkeypress="return false" onkeydown="return false" /></span>
                             <span id="deskstatus" style="line-height:22px">Отключен</span><span id="deskmetadata"></span>
@@ -2103,7 +2116,9 @@
             QV('p4title', !(hide & 8));
             QV('p5title', !(hide & 8));
             QV('p6title', !(hide & 8));
+            {{#if consoleFeatures.monitoring}}
             QV('p7title', !(hide & 8));
+            {{/if}}
             QV('p9title', !(hide & 8));
             QV('p10title', !(hide & 8));
             QV('p11title', !(hide & 8));
@@ -2140,9 +2155,11 @@
             // 1 = Top bar, 2 = Tool Bar, 4 = Bottom Bar, 8 = Tab Title
             var xh = (((hide & 1) ? 0 : 66) + ((hide & 2) ? 0 : 24) + ((hide & 4) ? 0 : 45) + ((hide & 8) ? 0 : 60)); // 0 to 195
             var xh2 = (uiMode > 1)?24:0;
+            {{#if consoleFeatures.monitoring}}
             var p7ShellHeight = xh - ((hide & 8) ? 0 : 60);
             QS('p7')['height'] = 'calc(100vh - ' + (20 + p7ShellHeight + xh2) + 'px)';
             QS('p7')['max-height'] = 'calc(100vh - ' + (20 + p7ShellHeight + xh2) + 'px)';
+            {{/if}}
             QS('p2info')['height'] = 'calc(100vh - ' + (20 + xh + xh2) + 'px)';
             QS('p2info')['max-height'] = 'calc(100vh - ' + (20 + xh + xh2) + 'px)';
             QS('p3users')['max-height'] = 'calc(100vh - ' + (50 + xh) + 'px)'; // 124
@@ -2278,7 +2295,7 @@
             if (xxdialogMode) return;
             var cNightMode = getstore('nightMode', '0');
             var x = '<input type=radio id=night0 name=nightmoderadio value=0 ' + ((cNightMode == 0)?'checked':'') + '><label for=night0>' + "Использовать предпочтения браузера" + '</label><br>';
-            x += '<input type=radio id=night2 name=nightmoderadio value=2 ' + ((cNightMode == 2)?'checked':'') + '><label for=night2>' + "Легкий режим" + '</label><br>';
+            x += '<input type=radio id=night2 name=nightmoderadio value=2 ' + ((cNightMode == 2)?'checked':'') + '><label for=night2>' + "Светлый режим" + '</label><br>';
             x += '<input type=radio id=night1 name=nightmoderadio value=1 ' + ((cNightMode == 1)?'checked':'') + '><label for=night1>' + "Темный режим" + '</label><br>';
             setDialogMode(2, "Ночной режим", 3, toggleNightModeEx, x);
             QV('uiMenu', false);
@@ -3119,10 +3136,10 @@
                         x += addHtmlValue2('<label><input id=d2updateCheck2 type=checkbox onclick=server_showVersionDlgUpdate()' + (((message.tags.latest == "Неизвестно") || (message.tags.current == message.tags.latest) || ((features & 2048) == 0))?' disabled':'') + ' /> ' + "Последняя версия" + '</label>', '<b>' + EscapeHtml(message.tags.latest) + '</b>');
                         x += '</div>';
                         if (((message.tags.current == message.tags.latest) && (message.tags.current == message.tags.stable)) || ((features & 2048) == 0)) {
-                            setDialogMode(2, "Версия Remote Control", 1, null, x);
+                            setDialogMode(2, "Версия FyControl", 1, null, x);
                         } else {
                             x += '<hr />' + "Установите флажок и нажмите ОК для начала самообновления.";
-                            setDialogMode(2, "Версия Remote Control", 3, server_showVersionDlgEx, x, message.tags);
+                            setDialogMode(2, "Версия FyControl", 3, server_showVersionDlgEx, x, message.tags);
                             server_showVersionDlgUpdate();
                         }
                     }
@@ -3136,7 +3153,7 @@
                             var x = '<div class="dialogText dialogTextLog"><pre id=d2ServerErrorsLogPre>' + EscapeHtml(message.data) + '</pre></div>';
                             x += '<br /><div style=float:right><img src=images/link4.png height=10 width=10 title="' + "Скачать журнал ошибок" + '" style=cursor:pointer onclick=d2CopyServerErrorsToClip()></div>';
                             x += '<div><label><input id=d2clearErrorsCheck type=checkbox onclick=server_showErrorsDlgUpdate() /> ' + "Установите флажок и нажмите ОК для очищения журнала ошибок." + '</label></div>';
-                            setDialogMode(2, "Ошибки сервера Remote Control", 3, server_showErrorsDlgEx, x);
+                            setDialogMode(2, "Ошибки сервера FyControl", 3, server_showErrorsDlgEx, x);
                             server_showErrorsDlgUpdate();
                         }
                     }
@@ -5816,7 +5833,7 @@
             }
             x += '<div id=urlInviteDiv>' + format("Пригласите установить Mesh Agent поделившись ссылкой. Эта ссылка ведет на инструкции для установки для группы устройств \\\"{0}\\\". Ссылка общедоступна и не требует наличия учетной записи на сервере.", EscapeHtml(mesh.name)) + '<br /><br />';
             x += addHtmlValue("Срок действия ссылки", '<select id=d2inviteExpire style=width:236px onchange=d2RequestInvitationLink()><option value=1>' + "1 час" + '</option><option value=8>' + "8 часов" + '</option><option value=24>' + "1 день" + '</option><option value=168>' + "1 неделя" + '</option><option value=5040>' + "1 месяц" + '</option><option value=0>' + "Неограниченно" + '</option></select>');
-            x += addHtmlValue("Агенты", '<select id=d2agentType style=width:236px onchange=d2ChangedInviteType()><option value=0>' + "Все доступные агенты" + '</option><option value=1>' + "Агент Remote Control для Windows" + '</option><option value=2>' + "Агент Remote Control для Linux" + '</option><option value=4>' + "Агент Remote Control для macOS" + '</option><option value=8>' + "Помощник MeshCentral" + '</option><option value=16>' + "Агент Remote Control для Android" + '</option></select>');
+            x += addHtmlValue("Агенты", '<select id=d2agentType style=width:236px onchange=d2ChangedInviteType()><option value=0>' + "Все доступные агенты" + '</option><option value=1>' + "Агент FyControl для Windows" + '</option><option value=2>' + "Агент FyControl для Linux" + '</option><option value=4>' + "Агент FyControl для macOS" + '</option><option value=8>' + "Помощник MeshCentral" + '</option><option value=16>' + "Агент FyControl для Android" + '</option></select>');
             x += '<div id=d2agentInstallTypeDiv>';
             x += addHtmlValue("Тип установки", '<select id=d2agentInviteType style=width:236px onchange=d2RequestInvitationLink()><option value=0>' + "Фоновый и интерактивный" + '</option><option value=2>' + "Только фоновый" + '</option><option value=1>' + "Только интерактивный режим" + '</option></select>');
             x += '</div>';
@@ -6304,7 +6321,7 @@
             var op = Q('d2deviceop').value, title = Q('dp2notifyTitle').value, msg = Q('d2notifyMsg').value, chkNodeIds = getCheckedDevices(), timeout = parseFloat(Q('d2notifyTimeout').value);
             if (msg.length == 0) return;
             if (title == '') { title = decodeURIComponent('{{{extitle}}}'); }
-            if (title == '') { title = "Remote Control"; }
+            if (title == '') { title = "FyControl"; }
             if (isNaN(timeout)) { timeout = 2; }
             if (op == 1) { // MessageBox
                 for (var i = 0; i < chkNodeIds.length; i++) { meshserver.send({ action: 'msg', type: 'messagebox', nodeid: chkNodeIds[i], title: title, msg: msg, timeout: (timeout * 60000) }); }
@@ -8683,7 +8700,7 @@
 
         function deviceMessageFunctionEx() {
             var title = decodeURIComponent('{{{extitle}}}'), timeout = parseFloat(Q('d2devTimeout').value);
-            if (title == '') { title = "Remote Control"; }
+            if (title == '') { title = "FyControl"; }
             if(isNaN(timeout)){ timeout = 2; }
             if (currentNode.pmt == 1) {
                 meshserver.send({ action: 'pushmessage', nodeid: currentNode._id, title: title, msg: Q('d2devMessage').value });
@@ -8745,7 +8762,7 @@
             var op = Q('d2deviceop').value, title = Q('dp2notifyTitle').value, msg = Q('d2notifyMsg').value, timeout = parseFloat(Q('d2notifyTimeout').value);
             if (msg.length == 0) return;
             if (title == '') { title = decodeURIComponent('{{{extitle}}}'); }
-            if (title == '') { title = "Remote Control"; }
+            if (title == '') { title = "FyControl"; }
             if(isNaN(timeout)){ timeout = 2; }
             if (op == 1) { // MessageBox
                 meshserver.send({ action: 'msg', type: 'messagebox', nodeid: currentNode._id, title: title, msg: msg, timeout: (timeout * 60000) });
@@ -9829,29 +9846,30 @@
 
         function askRdpCredentials() {
             if (xxdialogMode) return;
-            var x = '<div>';
+            var x = '<div>' + rdpLoginHelp();
             if (currentNode.rdp == 1) {
-                x += addHtmlValue("Учетные данные", '<select id=d2mode style=width:230px onchange=askRdpCredentialsValidate()><option value=1>' + "Использовать учетные данные сервера" + '</option><option value=2>' + "Использовать новые учетные данные" + '</option></select>');
+                x += addHtmlValue("Учетные данные", '<select id=d2mode style=width:230px onchange=askRdpCredentialsValidate()><option value=1>' + "Использовать сохранённые данные Windows" + '</option><option value=2>' + "Использовать новые учетные данные" + '</option></select>');
                 x += '<div id=d2cred style=display:none>';
             } else {
                 x += '<div id=d2cred>';
             }
-            x += addHtmlValue("Домен", '<input type=text id=d2domain style=width:230px maxlength=128 />');
-            x += addHtmlValue("Имя пользователя", '<input type=text id=d2user style=width:230px onKeyUp=askRdpCredentialsValidate() maxlength=128 />');
+            x += addHtmlValue("Домен (необязательно)", '<input type=text id=d2domain style=width:230px maxlength=128 />');
+            x += addHtmlValue("Пользователь Windows", '<input type=text id=d2user style=width:230px oninput=askRdpCredentialsValidate() maxlength=128 />');
             x += addHtmlValue("Пароль", '<input type=password id=d2pass style=width:230px maxlength=128 autocomplete=off />');
-            if ((features2 & 0x00400000) == 0) { x += addHtmlValue("", '<label><input type="checkbox" id=d2savecred>' + "Запомнить учетные данные" + '</label>'); }
+            if ((features2 & 0x00400000) == 0) { x += addHtmlValue("", '<label><input type="checkbox" id=d2savecred>' + "Сохранить данные входа на сервере" + '</label>'); }
             x += '</div>';
             x += MoreStart();
             x += addHtmlValue("Альтернативная оболочка", '<input type=text id=d2altshell style=width:230px maxlength=2048 />');
             x += addHtmlValue("Рабочий каталог", '<input type=text id=d2workdir style=width:230px maxlength=2048 />');
             x += MoreEnd();
-            setDialogMode(2, "Учетные данные RDP", 19, askRdpCredentialsEx, x);
+            setDialogMode(2, "Вход в Windows по RDP", 19, askRdpCredentialsEx, x);
+            // Оба варианта диалога при открытии заново включают кнопку ОК.
+            askRdpCredentialsValidate();
         }
 
         function askRdpCredentialsValidate() {
-            var ok = true;
             if (currentNode.rdp == 1) { QV('d2cred', Q('d2mode').value == 2); if (Q('d2mode').value == 1) { QE('idx_dlgOkButton', true); return; } }
-            QE('idx_dlgOkButton', Q('d2user').value != '');
+            QE('idx_dlgOkButton', Q('d2user').value.trim() !== '');
         }
 
         function askRdpCredentialsEx() {
@@ -14909,7 +14927,7 @@
 
         function server_showVersionDlg() {
             if (xxdialogMode) return false;
-            setDialogMode(2, "Версия Remote Control", 1, null, "Загрузка...", 'MeshCentralServerUpdate');
+            setDialogMode(2, "Версия FyControl", 1, null, "Загрузка...", 'MeshCentralServerUpdate');
             meshserver.send({ action: 'serverversion' });
             return false;
         }
@@ -15639,7 +15657,7 @@
                 x += '<label><input type=checkbox onchange=p20validateAddMeshUserDialog() id=p20manageusers>' + "Управление пользователями группы устройств" + '</label><br>';
                 x += '<label><input type=checkbox onchange=p20validateAddMeshUserDialog() id=p20managecomputers>' + "Управление компьютерами группы устройств" + '</label><br>';
             }
-            x += '<label><input type=checkbox onchange=p20validateAddMeshUserDialog() id=p20remotecontrol>' + "Remote Control & Relay" + '</label><br>';
+            x += '<label><input type=checkbox onchange=p20validateAddMeshUserDialog() id=p20remotecontrol>' + "Удалённое управление и ретрансляция" + '</label><br>';
             x += '<label><input type=checkbox onchange=p20validateAddMeshUserDialog() id=p20remoteview style=margin-left:12px>' + "Только просмотр экрана без ввода" + '</label><br>';
             x += '<label><input type=checkbox onchange=p20validateAddMeshUserDialog() id=p20remotelimitedinput style=margin-left:12px>' + "Ограничить элементы ввода" + '</label><br>';
             if (serverinfo.guestdevicesharing !== false) { x += '<label><input type=checkbox onchange=p20validateAddMeshUserDialog() id=p20guestshare style=margin-left:12px>' + "Делиться с гостями" + '</label><br>'; }
@@ -16044,7 +16062,7 @@
                 x += '<div style=width:100%;text-align:center><a rel="noreferrer noopener" target=_blank href="' + url + '">' + url + '</a></div><br />';
                 x += '<div style=margin-bottom:5px><label><input id=agentJoinCheck type=checkbox onclick=p20editmeshInviteCodeValidate() />' + "Включить коды приглашения" + '</label></div>';
                 x += addHtmlValue("Пригласительные коды", '<input id=agentInviteCode style=width:236px onkeyup=p20editmeshInviteCodeValidate() placeholder="code1, code2, code3" />');
-                x += addHtmlValue("Агенты", '<select id=agentType style=width:236px onchange=p20editmeshInviteCodeValidate()><option value=0>' + "Все доступные агенты" + '</option><option value=1>' + "Агент Remote Control для Windows" + '</option><option value=2>' + "Агент Remote Control для Linux" + '</option><option value=4>' + "Агент Remote Control для macOS" + '</option><option value=8>' + "Помощник MeshCentral" + '</option></select>');
+                x += addHtmlValue("Агенты", '<select id=agentType style=width:236px onchange=p20editmeshInviteCodeValidate()><option value=0>' + "Все доступные агенты" + '</option><option value=1>' + "Агент FyControl для Windows" + '</option><option value=2>' + "Агент FyControl для Linux" + '</option><option value=4>' + "Агент FyControl для macOS" + '</option><option value=8>' + "Помощник MeshCentral" + '</option></select>');
                 x += '<div id=d2agentInstallTypeDiv>';
                 x += addHtmlValue("Тип установки", '<select id=agentInviteType style=width:236px><option value=0>' + "Фоновый и интерактивный" + '</option><option value=2>' + "Только фоновый" + '</option><option value=1>' + "Только интерактивный режим" + '</option></select>');
                 x += '</div>';
@@ -20191,6 +20209,10 @@
         }
 
         function go(x, event) {
+            {{#unless consoleFeatures.monitoring}}
+            // Старые закладки на страницу установок ведут к списку компьютеров.
+            if (x == 7) x = 1;
+            {{/unless}}
             if(event && ((event.which == 3) || (event.button == 2))) return; // ignore right clicks as they are handled elsewhere
             // Remind the user to add two factor authentication
             if ((features & 0x00040000) && (count2factoraAuths() == 0) && (x > 2)) { x = 2; setDialogMode(2, "Безопасность учетной записи", 1, null, "Невозможно получить доступ к этой функции, пока не будет включена двухфакторная аутентификация. Это необходимо для дополнительной безопасности. Перейдите на вкладку \\\"Моя учетная запись\\\" и посмотрите раздел \\\"Безопасность учетной записи\\\"."); }
@@ -20259,14 +20281,14 @@
             }
 
             // Remove top bar selection
-            var mainBarItems = ['MainMenuMyDevices', 'MainMenuMonitoring', 'MainMenuMyAccount', 'MainMenuMyEvents', 'MainMenuMyFiles', 'MainMenuMyUsers', 'MainMenuMyServer'];
+            var mainBarItems = ['MainMenuMyDevices', {{#if consoleFeatures.monitoring}}'MainMenuMonitoring', {{/if}}'MainMenuMyAccount', 'MainMenuMyEvents', 'MainMenuMyFiles', 'MainMenuMyUsers', 'MainMenuMyServer'];
             for (var i in mainBarItems) {
                 QC(mainBarItems[i]).remove('fullselect');
                 QC(mainBarItems[i]).remove('semiselect');
             }
 
             // Remove left bar selection
-            var leftBarItems = ['LeftMenuMyDevices', 'LeftMenuMonitoring', 'LeftMenuMyAccount', 'LeftMenuMyEvents', 'LeftMenuMyFiles', 'LeftMenuMyUsers', 'LeftMenuMyServer'];
+            var leftBarItems = ['LeftMenuMyDevices', {{#if consoleFeatures.monitoring}}'LeftMenuMonitoring', {{/if}}'LeftMenuMyAccount', 'LeftMenuMyEvents', 'LeftMenuMyFiles', 'LeftMenuMyUsers', 'LeftMenuMyServer'];
             for (var i in leftBarItems) {
                 QC(leftBarItems[i]).remove('lbbuttonsel');
                 QC(leftBarItems[i]).remove('lbbuttonsel2');
@@ -20283,10 +20305,12 @@
             if (x == 1 || (backView == 1) || ((backView == 0) && (x >= 9 && x < 20))) {
                 QC('MainMenuMyDevices').add(mainMenuActiveClass);
                 QC('LeftMenuMyDevices').add(leftMenuActiveClass);
+            {{#if consoleFeatures.monitoring}}
             } else if (x == 7) {
                 // Monitoring
                 QC('MainMenuMonitoring').add(mainMenuActiveClass);
                 QC('LeftMenuMonitoring').add(leftMenuActiveClass);
+            {{/if}}
             } else if (x == 2 || (backView == 2) || ((backView == 0) && (x >= 20 && x < 30))) {
                 // My Account
                 QC('MainMenuMyAccount').add(mainMenuActiveClass);
@@ -20341,7 +20365,9 @@
             if ((x == 15) || (x == 115)) { setupConsole(); }
 
             if (x == 1) mainUpdate(4);
+            {{#if consoleFeatures.monitoring}}
             if (typeof monitoringSetActive === 'function') monitoringSetActive(x == 7);
+            {{/if}}
 
             // Setup web notifications
             if ((x == 2) && Notification) { QV('accountEnableNotificationsSpan', Notification.permission != 'granted'); }
@@ -20422,7 +20448,7 @@
                         //  'downgrade': 'Downgrade' // disabling until plugins have prior versions available for better testing
                     }
                 };
-                var vers_not_compat = ' [ <span onclick="return setDialogMode(2, \'Проблема совместимости\', 1, null, \'Эта версия плагина несовместима с установленной версией Remote Control. Сначала обновите Remote Control.\');" title="' + "Несовместимая версия — сначала обновите Remote Control" + '" style="cursor: pointer; color:red;"> ! </span> ]';
+                var vers_not_compat = ' [ <span onclick="return setDialogMode(2, \'Проблема совместимости\', 1, null, \'Эта версия плагина несовместима с установленной версией FyControl. Сначала обновите FyControl.\');" title="' + "Несовместимая версия — сначала обновите FyControl" + '" style="cursor: pointer; color:red;"> ! </span> ]';
 
                 var tbl = document.getElementById('p42tbl');
                 installedPluginList.forEach(function(p){

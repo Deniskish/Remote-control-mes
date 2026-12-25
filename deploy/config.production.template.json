@@ -1,6 +1,11 @@
 {
   "settings": {
     "cert": "__MYCENTER_DOMAIN__",
+    "features": {
+      "mes": true,
+      "monitoring": true,
+      "multiScreen": true
+    },
     "WANonly": true,
     "LANonly": false,
     "exactPorts": true,
@@ -23,7 +28,7 @@
   },
   "domains": {
     "": {
-      "title": "Remote Control",
+      "title": "FyControl",
       "title2": "Управление и мониторинг оборудования",
       "siteStyle": 3,
       "geoLocation": true,
@@ -31,8 +36,8 @@
       "minify": false,
       "newAccounts": false,
       "allowedOrigin": false,
-      "footer": "Remote Control создан на основе проектов MeshCentral и MeshAgent с открытым исходным кодом.",
-      "loginfooter": "Remote Control создан на основе проектов MeshCentral и MeshAgent с открытым исходным кодом.",
+      "footer": "FyControl создан на основе проектов MeshCentral и MeshAgent с открытым исходным кодом.",
+      "loginfooter": "",
       "passwordRequirements": {
         "min": 14,
         "upper": 1,

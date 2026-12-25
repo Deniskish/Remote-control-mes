@@ -1,44 +1,11 @@
 'use strict';
 
-// The server stores HTTPS share links even for a loopback-only HTTP panel.
-// Keep saved links intact and only correct the scheme for this local listener.
-function mesShareUrl(url) {
-    if (location.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
-        && url.startsWith('https://' + location.host + '/')) {
-        return 'http:' + url.slice(6);
-    }
-    return url;
-}
-
-function mesArchiveStatus(data) {
-    const old = document.getElementById('mesArchiveProgress');
-    if (!data || data.msg == null) { if (old) old.remove(); return !!old; }
-    if (!['zipping', 'zippingFile', 'ziperror'].includes(data.msg)) return false;
-    const status = old || document.createElement('span');
-    if (!old) {
-        status.id = 'mesArchiveProgress';
-        status.setAttribute('role', 'status');
-        document.getElementById('p13Status').after(status);
-    }
-    const failed = data.msg === 'ziperror';
-    const progress = Number.isFinite(data.progress) ? Math.round(data.progress) + '% ' : '';
-    status.textContent = failed ? ' · Не удалось создать архив. Проверьте имя и свободное место. ' : ' · ZIP ' + progress;
-    status.title = data.file || '';
-    const cancel = document.createElement('button');
-    cancel.type = 'button';
-    cancel.textContent = failed ? 'Закрыть' : 'Отменить ZIP';
-    cancel.onclick = () => {
-        if (failed) status.remove();
-        else if (files) { files.sendText({action:'cancel'}); cancel.disabled = true; }
-    };
-    status.append(cancel);
-    return true;
-}
-
 // Each workspace owns its normal authenticated console. Switching tabs only
 // hides the frame. Never recreate, move or reload a connected frame.
 (function () {
     if (self !== top) return;
+    // Метка MES зависит от профиля сервера. Сами вкладки доступны в обоих режимах.
+    const mesMode = document.currentScript.dataset.mes === 'true';
     const tabs = new Map(), pendingWake = new Map(), invitations = new Map();
     const labels = { 10: 'Сведения', 11: 'Экран', 12: 'Терминал', 13: 'Файлы', 9: 'PowerShell', 6: 'PowerShell админа' };
     let activeTab, refreshTimer, wakeId = 0, zoom = 1;
@@ -57,11 +24,12 @@ function mesArchiveStatus(data) {
     const hub = el('dialog');
     hub.id = 'mesHub';
     hub.setAttribute('aria-label', 'Центр управления компьютерами');
-    hub.innerHTML = '<header><b>MES</b><button type="button" class="mes-list">Все ПК</button><button type="button" class="mes-map">Карта</button><div class="mes-tabs"></div><button type="button" class="mes-hide">Свернуть</button></header>' +
+    hub.innerHTML = '<header><b></b><button type="button" class="mes-list">Все ПК</button><button type="button" class="mes-map">Карта</button><div class="mes-tabs"></div><button type="button" class="mes-hide">Свернуть</button></header>' +
         '<section class="mes-overview"><div class="mes-toolbar"><input type="search" aria-label="Поиск по устройствам" placeholder="Имя или группа"><label><input type="checkbox"> В сети</label><span></span></div>' +
-        '<div class="mes-earth" hidden><div class="mes-mapbar"><button type="button" aria-label="Уменьшить карту">−</button><button type="button" aria-label="Увеличить карту">+</button><button type="button" class="mes-fit">Весь мир</button><small></small></div><div class="mes-scroll"><div class="mes-world"></div></div></div>' +
+        '<div class="mes-earth" hidden><div class="mes-mapbar"><button type="button" aria-label="Уменьшить карту">−</button><button type="button" aria-label="Увеличить карту">+</button><button type="button" class="mes-fit">Весь мир</button><small role="status"></small></div><div class="mes-scroll"><div class="mes-world"></div></div></div>' +
         '<div class="mes-rows"></div></section><div class="mes-notice" role="status"></div>';
     const find = (selector) => hub.querySelector(selector);
+    find('header b').textContent = mesMode ? 'MES' : 'Устройства';
     const overview = find('section'), rows = find('.mes-rows'), bar = find('.mes-tabs');
     const earth = find('.mes-earth'), world = find('.mes-world'), scroll = find('.mes-scroll');
     const search = find('input'), online = find('[type=checkbox]');
@@ -222,6 +190,8 @@ function mesArchiveStatus(data) {
             }
         }
     }
+    // Сервер отбрасывает координаты при выключенной геолокации домена.
+    // Не вычисляем положение по имени, ОС или адресу устройства в браузере.
     function point(n) {
         if (!(features & 0x8000)) return null;
         for (const [key, source] of [['userloc','Вручную'],['gpsloc','GPS'],['wifiloc','Wi-Fi'],['iploc','IP, примерно']]) {
@@ -240,6 +210,7 @@ function mesArchiveStatus(data) {
             notice('Неверные координаты. Широта от −90 до 90, долгота от −180 до 180.');
             return;
         }
+        if (!coords.length && !n.userloc) return;
         meshserver.send({action:'changedevice',nodeid:n._id,userloc:coords});
     }
     function setZoom(z, x, y) {
@@ -261,6 +232,7 @@ function mesArchiveStatus(data) {
         rows.replaceChildren();
         world.replaceChildren();
         const places = new Map();
+        const geoEnabled = (features & 0x8000) !== 0;
         let count = 0;
         for (const n of list) {
             const row = el('article'), info = el('div'), actions = el('div');
@@ -288,7 +260,7 @@ function mesArchiveStatus(data) {
                     actions.append(button('Прекратить ожидание', () => { clearWake(n._id); render(); }));
                 } else actions.append(button('Разбудить', () => wake(n)));
             }
-            if (!earth.hidden) {
+            if (!earth.hidden && geoEnabled) {
                 const loc = point(n);
                 if (loc) {
                     count++;
@@ -298,7 +270,8 @@ function mesArchiveStatus(data) {
                     places.get(key).devices.push({ name:n.name, live, source:loc.source, row, actions });
                     actions.append(button(loc.source + ' · ' + loc.lat.toFixed(3) + ', ' + loc.lon.toFixed(3), () => setZoom(Math.max(4,zoom),x,y)));
                 }
-                if ((features & 0x8000) && (rights & 4)) actions.append(button(loc ? 'Изменить точку' : 'Указать точку', () => editLocation(n,loc)));
+                if (!loc) info.append(el('small', (rights & 4) ? 'Координаты не указаны' : 'Для установки метки обратитесь к администратору'));
+                if (rights & 4) actions.append(button(loc ? 'Изменить точку' : 'Указать точку', () => editLocation(n, loc)));
             }
         }
         for (const {x, y, devices} of places.values()) {
@@ -320,13 +293,24 @@ function mesArchiveStatus(data) {
             world.append(marker);
         }
         if (!list.length) rows.append(el('p', (nodes || []).length ? 'Нет совпадений' : 'Пока нет доступных устройств. Добавьте компьютер в разделе «Мои устройства».'));
-        find('.mes-mapbar small').textContent = 'NASA Blue Marble · ' + ((features & 0x8000) ? 'На карте ' + count + ' из ' + list.length + '. IP — приблизительная позиция.' : 'Геолокация отключена в настройках домена.');
+        if (earth.hidden) return;
+        // Пустая карта не позволяет отличить отключённый модуль от отсутствия координат.
+        scroll.hidden = count === 0;
+        for (const control of hub.querySelectorAll('.mes-mapbar button')) control.hidden = scroll.hidden;
+        const summary = find('.mes-mapbar small');
+        if (!geoEnabled) {
+            summary.textContent = 'Геолокация отключена для этого домена. Администратор может включить geoLocation в config.json и перезапустить сервер. Список ПК доступен ниже.';
+        } else if (!count) {
+            summary.textContent = list.length ? 'Нет координат. Нажмите «Указать точку» рядом с ПК. Кнопка доступна с правом управления устройством.' : 'Нет устройств для отображения на карте.';
+        } else {
+            summary.textContent = 'На карте ' + count + ' из ' + list.length + ' · По IP показано примерное место · NASA Blue Marble';
+        }
     }
     function init() {
         document.body.append(hub);
         const targets = ['SearchInput', 'connectbutton1span', 'connectbutton2span', 'p13Connectspan'];
         if (!document.getElementById('p13Connectspan')) targets.push('p13Connect');
-        for (const id of targets) document.getElementById(id)?.before(button('MES · Все ПК', show, 'mes-launch'));
+        for (const id of targets) document.getElementById(id)?.before(button(mesMode ? 'MES · Все ПК' : 'Все ПК', show, 'mes-launch btn btn-success btn-sm'));
         hub.addEventListener('keydown', e => e.stopPropagation());
         hub.addEventListener('keyup', e => e.stopPropagation());
         find('.mes-hide').onclick = () => hub.close();

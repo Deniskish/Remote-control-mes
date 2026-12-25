@@ -3,27 +3,26 @@
     height: 100%;
     overflow-x: hidden;
     overflow-y: auto;
-    color: #000000 !important;
-    background: #F5F5F5 !important;
-    color-scheme: light;
+    color: var(--mc-text) !important;
+    background: var(--mc-bg) !important;
 }
 
 .monitoring-panel {
-    --monitoring-card: #FFFFFF;
-    --monitoring-subtle: #FAFAFA;
-    --monitoring-border: #D0D0D0;
-    --monitoring-text: #000000;
-    --monitoring-muted: #000000;
-    --monitoring-track: #E0E0E0;
-    --monitoring-shadow: rgba(0, 0, 0, 0.08);
+    --monitoring-card: var(--mc-surface);
+    --monitoring-subtle: var(--mc-subtle);
+    --monitoring-border: var(--mc-border);
+    --monitoring-text: var(--mc-text);
+    --monitoring-muted: var(--mc-text-muted);
+    --monitoring-track: var(--mc-surface-raised);
+    --monitoring-shadow: var(--mc-shadow);
     box-sizing: border-box;
     width: 100%;
     max-width: 1440px;
     min-height: 100%;
     margin: 0 auto;
     padding: 10px 18px 36px;
-    color: #000000 !important;
-    background: #F5F5F5;
+    color: var(--mc-text) !important;
+    background: var(--mc-bg);
     font-size: 14px;
 }
 
@@ -33,29 +32,11 @@
     box-sizing: border-box;
 }
 
-.night .monitoring-panel,
-[data-bs-theme="dark"] .monitoring-panel {
-    --monitoring-card: #FFFFFF;
-    --monitoring-subtle: #FAFAFA;
-    --monitoring-border: #D0D0D0;
-    --monitoring-text: #000000;
-    --monitoring-muted: #000000;
-    --monitoring-track: #E0E0E0;
-    --monitoring-shadow: rgba(0, 0, 0, 0.08);
-    color: #000000 !important;
-    background: #F5F5F5;
-    color-scheme: light;
-}
-
-#p7 .monitoring-panel,
-#p7 .monitoring-panel * {
-    color: #000000 !important;
-}
-
-#p7 .monitoring-panel h1,
-#p7 .monitoring-panel h2,
-#p7 .monitoring-panel h3 {
-    color: #000000 !important;
+/* У Bootstrap в ночном режиме на h1 есть собственный градиент.
+   Заголовки должны оставаться на фоне самой панели и при смене темы. */
+#p7 .monitoring-panel :is(h1, h2, h3) {
+    background: transparent !important;
+    color: var(--monitoring-text) !important;
     text-shadow: none !important;
 }
 
@@ -118,8 +99,8 @@
     padding: 4px 7px;
     border: 1px solid #757575;
     border-radius: 3px;
-    color: #000000 !important;
-    background: #F2F2F2;
+    color: var(--mc-text) !important;
+    background: var(--mc-surface-raised);
     font-size: 10px;
     font-weight: 750;
     letter-spacing: 0.055em;
@@ -138,7 +119,7 @@
 
 #p7 .monitoring-connectivity--online {
     border-color: #2E7D32;
-    background: #E8F5E9;
+    background: var(--bs-success-bg-subtle);
 }
 
 #p7 .monitoring-connectivity--online::before {
@@ -147,7 +128,7 @@
 
 #p7 .monitoring-connectivity--offline {
     border-color: #C62828;
-    background: #FFEBEE;
+    background: var(--bs-danger-bg-subtle);
 }
 
 #p7 .monitoring-connectivity--offline::before {
@@ -305,26 +286,26 @@
 
 .monitoring-state-badge.monitoring-state--working {
     border-color: #2E7D32;
-    color: #000000;
-    background: #E8F5E9;
+    color: var(--mc-text);
+    background: var(--bs-success-bg-subtle);
 }
 
 .monitoring-state-badge.monitoring-state--preparing {
     border-color: #E67E22;
-    color: #000000;
-    background: #FFF3E0;
+    color: var(--mc-text);
+    background: var(--bs-warning-bg-subtle);
 }
 
 .monitoring-state-badge.monitoring-state--waiting {
     border-color: #607D8B;
-    color: #000000;
-    background: #ECEFF1;
+    color: var(--mc-text);
+    background: var(--bs-info-bg-subtle);
 }
 
 .monitoring-state-badge.monitoring-state--unknown {
     border-color: #757575;
-    color: #000000;
-    background: #EEEEEE;
+    color: var(--mc-text);
+    background: var(--mc-surface-raised);
 }
 
 .monitoring-card-body {
@@ -346,7 +327,7 @@
 
 #p7 .monitoring-last-seen {
     margin: -5px 0 12px;
-    color: #555555 !important;
+    color: var(--mc-text-muted) !important;
     font-size: 12px;
     font-variant-numeric: tabular-nums;
     line-height: 1.4;
@@ -364,37 +345,37 @@
     border: 1px solid var(--monitoring-border);
     border-left: 4px solid #607D8B;
     border-radius: 4px;
-    color: #000000 !important;
-    background: #FFFFFF;
+    color: var(--mc-text) !important;
+    background: var(--mc-surface);
     box-shadow: 0 1px 4px var(--monitoring-shadow);
     text-align: center;
 }
 
 #p7 .monitoring-data-state strong {
-    color: #000000 !important;
+    color: var(--mc-text) !important;
     font-size: 17px;
     line-height: 1.3;
 }
 
 #p7 .monitoring-data-state span {
-    color: #555555 !important;
+    color: var(--mc-text-muted) !important;
     line-height: 1.45;
 }
 
 #p7 .monitoring-data-state--empty {
     border-left-color: #607D8B;
-    background: #FAFAFA;
+    background: var(--mc-subtle);
 }
 
 #p7 .monitoring-data-state--error {
     border-left-color: #C62828;
-    background: #FFF5F5;
+    background: var(--bs-danger-bg-subtle);
 }
 
 #p7 .monitoring-data-state--offline {
     min-height: 88px;
     border-left-color: #E67E22;
-    background: #FFF8EE;
+    background: var(--bs-warning-bg-subtle);
 }
 
 .monitoring-progress-row {
@@ -440,11 +421,11 @@
 
 .monitoring-progress--unavailable {
     border: 1px solid #C7C7C7;
-    background: repeating-linear-gradient(135deg, #F5F5F5 0, #F5F5F5 6px, #E7E7E7 6px, #E7E7E7 12px);
+    background: repeating-linear-gradient(135deg, var(--mc-bg) 0, var(--mc-bg) 6px, var(--mc-border) 6px, var(--mc-border) 12px);
 }
 
 .monitoring-progress-row--unavailable strong {
-    color: #555555;
+    color: var(--mc-text-muted);
 }
 
 .monitoring-metrics {
@@ -523,8 +504,8 @@
     padding: 8px 13px;
     border: 1px solid #A0A0A0 !important;
     border-radius: 3px !important;
-    color: #000000 !important;
-    background: #F0F0F0 !important;
+    color: var(--mc-text) !important;
+    background: var(--mc-surface-raised) !important;
     box-shadow: none !important;
     cursor: pointer;
     font-family: inherit;
@@ -538,23 +519,23 @@
 .monitoring-back-button:hover,
 .monitoring-back-button:focus-visible {
     border-color: #707070 !important;
-    outline: 2px solid #1565C0 !important;
+    outline: 2px solid var(--mc-info) !important;
     outline-offset: 2px;
-    color: #000000 !important;
-    background: #E4E4E4 !important;
+    color: var(--mc-text) !important;
+    background: var(--mc-hover) !important;
     box-shadow: none !important;
     transform: none !important;
 }
 
 .monitoring-back-button {
     margin-bottom: 18px;
-    color: #000000 !important;
-    background: #FFFFFF !important;
+    color: var(--mc-text) !important;
+    background: var(--mc-surface) !important;
 }
 
 .monitoring-back-button:hover,
 .monitoring-back-button:focus-visible {
-    color: #000000 !important;
+    color: var(--mc-text) !important;
 }
 
 .monitoring-facts {
@@ -620,12 +601,12 @@
 
 .monitoring-detail-tab:hover {
     color: var(--monitoring-text) !important;
-    background: #EFEFEF !important;
+    background: var(--mc-surface-raised) !important;
 }
 
 .monitoring-detail-tab:focus-visible {
     color: var(--monitoring-text) !important;
-    outline: 2px solid #1565C0;
+    outline: 2px solid var(--mc-info);
     outline-offset: -2px;
 }
 
@@ -633,7 +614,7 @@
 .monitoring-detail-tab[aria-selected="true"] {
     border-bottom-color: #607D8B;
     color: var(--monitoring-text) !important;
-    background: #F5F5F5 !important;
+    background: var(--mc-bg) !important;
 }
 
 .monitoring-detail-grid {
@@ -717,7 +698,7 @@
     padding: 0 12px 7px;
     border: 1px solid var(--monitoring-border);
     border-radius: 3px;
-    background: #FFFFFF;
+    background: var(--mc-surface);
 }
 
 .monitoring-telemetry-group h3 {
@@ -725,7 +706,7 @@
     padding: 9px 12px;
     border-bottom: 1px solid var(--monitoring-border);
     color: var(--monitoring-text);
-    background: #EFEFEF;
+    background: var(--mc-surface-raised);
     font-size: 13px;
     font-weight: 650;
 }
@@ -739,7 +720,7 @@
     border: 1px dashed var(--monitoring-border);
     border-radius: 3px;
     color: var(--monitoring-muted);
-    background: #FAFAFA;
+    background: var(--mc-subtle);
     line-height: 1.5;
 }
 
@@ -747,7 +728,7 @@
     max-width: 100%;
     overflow-x: auto;
     border: 1px solid var(--monitoring-border);
-    background: #FFFFFF;
+    background: var(--mc-surface);
 }
 
 #p7 .monitoring-parameters-table {
@@ -755,8 +736,8 @@
     margin: 0;
     border: 0;
     border-collapse: collapse;
-    color: #000000 !important;
-    background: #FFFFFF !important;
+    color: var(--mc-text) !important;
+    background: var(--mc-surface) !important;
     font-variant-numeric: tabular-nums;
 }
 
@@ -764,8 +745,8 @@
     padding: 9px 11px;
     border-bottom: 1px solid var(--monitoring-border);
     caption-side: top !important;
-    color: #555555 !important;
-    background: #FAFAFA !important;
+    color: var(--mc-text-muted) !important;
+    background: var(--mc-subtle) !important;
     font-size: 11px;
     text-align: left;
 }
@@ -776,14 +757,14 @@
     border: 0;
     border-bottom: 1px solid var(--monitoring-border) !important;
     overflow-wrap: anywhere;
-    color: #000000 !important;
-    background: #FFFFFF !important;
+    color: var(--mc-text) !important;
+    background: var(--mc-surface) !important;
     text-align: left;
 }
 
 #p7 .monitoring-parameters-table thead th {
-    color: #000000 !important;
-    background: #EFEFEF !important;
+    color: var(--mc-text) !important;
+    background: var(--mc-surface-raised) !important;
     font-size: 11px;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -806,8 +787,8 @@
 
 #p7 .monitoring-parameters-table tbody tr:hover th,
 #p7 .monitoring-parameters-table tbody tr:hover td {
-    color: #000000 !important;
-    background: #FFFFFF !important;
+    color: var(--mc-text) !important;
+    background: var(--mc-surface) !important;
 }
 
 @media (max-width: 850px) {

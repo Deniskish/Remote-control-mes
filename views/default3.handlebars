@@ -14,7 +14,9 @@
     <link type="text/css" href="styles/ol3-contextmenu.min.css" media="screen" rel="stylesheet" title="CSS" />
     <link type="text/css" href="styles/xterm.css" media="screen" rel="stylesheet" title="CSS" />
     <link type="text/css" href="styles/flatpickr.min.css" media="screen" rel="stylesheet" title="CSS">
+    {{#if consoleFeatures.monitoring}}
     <link type="text/css" href="styles/monitoring.css" media="screen" rel="stylesheet" title="CSS" />
+    {{/if}}
     <link id="theme-stylesheet" href="styles/bootstrap{{{min}}}.css" rel="stylesheet" title="CSS">
     <link href="styles/select2.min.css" rel="stylesheet" title="CSS">
     <link href="styles/select2-bootstrap-5-theme.min.css" rel="stylesheet" title="CSS">
@@ -63,9 +65,14 @@
     <script keeplink=1 type="text/javascript" src="scripts/purify{{{min}}}.js"></script>
     <script keeplink=1 type="text/javascript" src="scripts/marked{{{min}}}.js"></script>
     <script type="text/javascript" src="js/ui-components.js"></script>
+    {{#if consoleFeatures.monitoring}}
     <script keeplink=1 type="text/javascript" src="scripts/monitoring-ui.js"></script>
+    {{/if}}
+    <script keeplink=1 src="scripts/console-common.js"></script>
+    {{#if consoleFeatures.multiScreen}}
     <link rel="stylesheet" href="styles/mes-hub.css" />
-    <script keeplink=1 src="scripts/mes-hub.js"></script>
+    <script keeplink=1 src="scripts/mes-hub.js" data-mes="{{consoleFeatures.mes}}"></script>
+    {{/if}}
     {{{customJSTags}}}
     <title>{{{title}}}</title>
 </head>
@@ -278,10 +285,12 @@
                                     <span>Мои устройства</span>
                                 </div>
 
+                                {{#if consoleFeatures.monitoring}}
                                 <div class="userDropdownMenuItem userDropdownMobileOnly mobile-menu-item" data-action="monitoring" onclick="handleUserMenuItem('monitoring')">
                                     <i class="fa fa-industry userDropdownMenuIcon"></i>
                                     <span>Мониторинг</span>
                                 </div>
+                                {{/if}}
 
                                 <div class="userDropdownMenuItem userDropdownMobileOnly mobile-menu-item" data-action="events" onclick="handleUserMenuItem('events')">
                                     <i class="fa fa-calendar userDropdownMenuIcon"></i>
@@ -368,7 +377,9 @@
             <div style="height:24px"></div>
             <nav class="nav flex-column">
                 <a class="nav-link active text-center text-white lbbuttonsel" id="LeftMenuMyDevices" href="#" data-target="general" onclick=go(1,event) onkeypress="if (event.key=='Enter') { go(1); }"><i class="fa-solid fa-computer me-2"></i></a>
+                {{#if consoleFeatures.monitoring}}
                 <a class="nav-link text-center text-white" id="LeftMenuMonitoring" href="#" data-target="monitoring" title="Мониторинг" onclick=go(7,event) onkeypress="if (event.key=='Enter') { go(7); }"><i class="fa-solid fa-industry me-2"></i></a>
+                {{/if}}
                 <a class="nav-link text-center text-white" id="LeftMenuMyAccount" href="#" data-target="account" onclick=go(2,event) onkeypress="if (event.key=='Enter') { go(2); }"><i class="fa-solid fa-user-gear me-2"></i></a>
                 <a class="nav-link text-center text-white" id="LeftMenuMyEvents" href="#" data-target="events" onclick=go(3,event) onkeypress="if (event.key=='Enter') { go(3); }"><i class="fa-solid fa-calendar-alt me-2"></i></a>
                 <a class="nav-link text-center text-white" id="LeftMenuMyFiles" href="#" data-target="files" onclick=go(5,event) onkeypress="if (event.key=='Enter') { go(5); }"><i class="fa-solid fa-folder-open me-2"></i></a>
@@ -384,8 +395,10 @@
                         <tr>
                             <td tabindex=0 id=MainMenuMyDevices class="topbar_td style3x" onmouseup=go(1,event)
                                 onkeypress="if (event.key == 'Enter') go(1)">Мои устройства</td>
+                            {{#if consoleFeatures.monitoring}}
                             <td tabindex=0 id=MainMenuMonitoring class="topbar_td style3x" onmouseup=go(7,event)
                                 onkeypress="if (event.key == 'Enter') go(7)">Мониторинг</td>
+                            {{/if}}
                             <td tabindex=0 id=MainMenuMyAccount class="topbar_td style3x" onmouseup=go(2,event)
                                 onkeypress="if (event.key == 'Enter') go(2)">Моя учетная запись</td>
                             <td tabindex=0 id=MainMenuMyEvents class="topbar_td style3x" onmouseup=go(3,event)
@@ -759,7 +772,7 @@
                                 <a href=# onclick="return account_showDeleteAccount()">Удалить учетную запись</a><br />
                             </span>
                             <span id="accountCreateLoginTokenSpan" style="display:none"><a href=# onclick="return account_createLoginToken()">Создать токен входа</a><br /></span>
-                            <span class="mc-theme-locked">Тема: Remote Control</span><br />
+                            <span class="mc-theme-locked">Тема: FyControl</span><br />
                             <span id="accountCustomIconsSpan" style="display:none"><a href=# onclick="return showIconCustomization()">Настройка значков</a><br /></span>
                         </p>
                     </div>
@@ -977,6 +990,7 @@
                     </div>
                 </div>
             </div>
+            {{#if consoleFeatures.monitoring}}
             <div id=p7 style="display:none">
                 <main class="monitoring-panel" aria-labelledby="monitoringTitle">
                     <div id=monitoringDashboard>
@@ -995,6 +1009,7 @@
                         <div id=monitoringDetailContent></div>
                     </div>
                 </main>
+            {{/if}}
             </div>
             <div id=p10 style="display:none">
                 <div id=p10title class="d-flex align-items-center">
@@ -1149,7 +1164,7 @@
                                 value="Автоподключение" onclick=autoConnectDesktop(event) onkeypress="return false"
                                 onkeydown="return false" style="display:none;margin-right:4px" />
                             <div class="btn-group dropdown-center me-1" id=connectbutton1span>
-                                <button type="button" class="btn btn-success btn-sm" id=connectbutton1 title="Подключиться к удаленному рабочему столу с помощью MeshAgent" onclick=connectDesktop(event,3) onkeypress="return false" onkeydown="return false" disabled="disabled">Подключиться</button>
+                                <button type="button" class="btn btn-success btn-sm" id=connectbutton1 title="Показать текущий экран через MeshAgent" onclick=connectDesktop(event,3) onkeypress="return false" onkeydown="return false" disabled="disabled">Экран агента</button>
                                 <button type="button" class="btn btn-success btn-sm dropdown-toggle dropdown-toggle-split" id=connectbutton1d data-bs-toggle="dropdown" aria-expanded="false">
                                     <span class="visually-hidden">Переключить выпадающий список</span>
                                 </button>
@@ -1160,7 +1175,7 @@
                                 </ul>
                             </div>
                             <div class="btn-group dropdown-center me-1" id=connectbutton1rspan>
-                                <button type="button" class="btn btn-success btn-sm" id=connectbutton1r title="Подключиться используя RDP" onclick=askRdpCredentials() onkeypress="return false" onkeydown="return false" disabled="disabled">Подключиться по RDP</button>
+                                <button type="button" class="btn btn-success btn-sm" id=connectbutton1r title="Войти в Windows с учётной записью удалённого компьютера" onclick=askRdpCredentials() onkeypress="return false" onkeydown="return false" disabled="disabled">Войти по RDP</button>
                                 <button type="button" class="btn btn-success btn-sm dropdown-toggle dropdown-toggle-split" id=connectbutton1rd data-bs-toggle="dropdown" aria-expanded="false"><span class="visually-hidden">Переключить выпадающий список</span></button>
                                 <ul class="dropdown-menu">
                                     <li><a class="dropdown-item" onclick="cmaltportaction(1,event)">Поменять порт</a></li>
@@ -1171,7 +1186,7 @@
                                     onclick=connectDesktop(event,2) onkeypress="return false" onkeydown="return false"
                                     disabled="disabled">Аппаратное соединение</button></span>
                             <div class="btn-group dropdown-center me-1" id=disconnectbutton1span>
-                                <button type="button" class="btn btn-danger btn-sm" id=disconnectbutton1 title="Подключиться к удаленному рабочему столу с помощью MeshAgent" onclick=connectDesktop(event,0) onkeypress="return false" onkeydown="return false">Разъединить</button>
+                                <button type="button" class="btn btn-danger btn-sm" id=disconnectbutton1 title="Показать текущий экран через MeshAgent" onclick=connectDesktop(event,0) onkeypress="return false" onkeydown="return false">Разъединить</button>
                                 <button type="button" class="btn btn-danger btn-sm dropdown-toggle dropdown-toggle-split" id=diconnectbutton1d data-bs-toggle="dropdown" aria-expanded="false">
                                     <span class="visually-hidden">Переключить выпадающий список</span>
                                 </button>
@@ -1372,7 +1387,7 @@
                                         onkeydown="return false" style="display:none"><i class="fa-solid fa-play"></i>
                                         Автоподключение</button>
                                     <div class="btn-group dropdown-center me-1" id=connectbutton2span>
-                                        <button type="button" class="btn btn-success btn-sm" id=connectbutton2 title="Подключиться к удаленному рабочему столу с помощью MeshAgent" onclick=connectTerminal(event,1) onkeypress="return false" onkeydown="return false" disabled="disabled">Подключиться</button>
+                                        <button type="button" class="btn btn-success btn-sm" id=connectbutton2 title="Показать текущий экран через MeshAgent" onclick=connectTerminal(event,1) onkeypress="return false" onkeydown="return false" disabled="disabled">Подключиться</button>
                                         <button type="button" class="btn btn-success btn-sm dropdown-toggle dropdown-toggle-split" id=connectbutton2d data-bs-toggle="dropdown" aria-expanded="false" onclick=newContextMenu(event,1)><span class="visually-hidden">Переключить выпадающий список</span></button>
                                         <ul class="dropdown-menu">
                                             <li><a class="dropdown-item" onclick="cmtermaction(1,0,event)"><b>Консоль от Админа</b></a></li>
@@ -1391,7 +1406,7 @@
                                         </ul>
                                     </div>
                                     <div class="btn-group dropdown-center me-1" id=connectbutton2sspan>
-                                        <button type="button" class="btn btn-success btn-sm" id=connectbutton2s title="Подключиться к удаленному рабочему столу с помощью MeshAgent" onclick=connectTerminal(event,3) onkeypress="return false" onkeydown="return false" disabled="disabled">Подключиться по SSH</button>
+                                        <button type="button" class="btn btn-success btn-sm" id=connectbutton2s title="Показать текущий экран через MeshAgent" onclick=connectTerminal(event,3) onkeypress="return false" onkeydown="return false" disabled="disabled">Подключиться по SSH</button>
                                         <button type="button" class="btn btn-success btn-sm dropdown-toggle dropdown-toggle-split" id=connectbutton2sd data-bs-toggle="dropdown" aria-expanded="false"><span class="visually-hidden">Переключить выпадающий список</span></button>
                                         <ul class="dropdown-menu">
                                             <li><a class="dropdown-item" onclick="cmsshportaction(1,event)">Поменять порт</a></li>
@@ -1499,7 +1514,7 @@
                                     class="btn btn-primary btn-sm me-1" type="button" style="display:none"><i
                                         class="fa-solid fa-play"></i> Автоподключение</button>
                                 <div class="btn-group dropdown-center me-1" id=p13Connectspan>
-                                    <button type="button" class="btn btn-success btn-sm" id=p13Connect title="Подключиться к удаленному рабочему столу с помощью MeshAgent" onclick=connectFiles(event,1) onkeypress="return false" onkeydown="return false" disabled="disabled">Подключиться</button>
+                                    <button type="button" class="btn btn-success btn-sm" id=p13Connect title="Показать текущий экран через MeshAgent" onclick=connectFiles(event,1) onkeypress="return false" onkeydown="return false" disabled="disabled">Подключиться</button>
                                     <button type="button" class="btn btn-success btn-sm dropdown-toggle dropdown-toggle-split" id=p13Connectdrop data-bs-toggle="dropdown" aria-expanded="false"><span class="visually-hidden">Переключить выпадающий список</span></button>
                                     <ul class="dropdown-menu">
                                         <li><a class="dropdown-item" onclick="cmconnectfilesaction()">Спросить согласия</a></li>
@@ -1507,7 +1522,7 @@
                                 </div>
                                 <button id=p13Disconnect class="btn btn-danger btn-sm me-1" onclick=connectFiles(event) type="button">Разъединить</button>
                                 <div class="btn-group dropdown-center me-1" id=p13Connectsspan>
-                                    <button type="button" class="btn btn-success btn-sm" id=p13Connects title="Подключиться к удаленному рабочему столу с помощью MeshAgent" onclick=connectFiles(event,2) onkeypress="return false" onkeydown="return false" disabled="disabled">Подключиться по SFTP</button>
+                                    <button type="button" class="btn btn-success btn-sm" id=p13Connects title="Показать текущий экран через MeshAgent" onclick=connectFiles(event,2) onkeypress="return false" onkeydown="return false" disabled="disabled">Подключиться по SFTP</button>
                                     <button type="button" class="btn btn-success btn-sm dropdown-toggle dropdown-toggle-split" id=p13Connectsdrop data-bs-toggle="dropdown" aria-expanded="false"><span class="visually-hidden">Переключить выпадающий список</span></button>
                                     <ul class="dropdown-menu">
                                         <li><a class="dropdown-item" onclick="cmsshportaction(1,event)">Поменять порт</a></li>
@@ -2832,7 +2847,9 @@
                 QC('p4title').add('d-none');
                 QC('p5title').add('d-none');
                 QC('p6title').add('d-none');
+                {{#if consoleFeatures.monitoring}}
                 QC('p7title').add('d-none');
+                {{/if}}
                 QC('p10title').add('d-none');
                 QC('p11title').add('d-none');
                 QC('p12title').add('d-none');
@@ -2870,9 +2887,11 @@
             // 1 = Top bar, 2 = Tool Bar, 4 = Bottom Bar, 8 = Tab Title
             var xh = (((hide & 1) ? 0 : 66) + ((hide & 2) ? 0 : 24) + ((hide & 4) ? 0 : 45) + ((hide & 8) ? 0 : 60)); // 0 to 195
             var xh2 = (uiMode > 1) ? 24 : 0;
+            {{#if consoleFeatures.monitoring}}
             var p7ShellHeight = xh - ((hide & 8) ? 0 : 60);
             QS('p7')['height'] = 'calc(100vh - ' + (20 + p7ShellHeight + xh2) + 'px)';
             QS('p7')['max-height'] = 'calc(100vh - ' + (20 + p7ShellHeight + xh2) + 'px)';
+            {{/if}}
             QS('p2info')['height'] = 'calc(100vh - ' + (20 + xh + xh2) + 'px)';
             QS('p2info')['max-height'] = 'calc(100vh - ' + (20 + xh + xh2) + 'px)';
             QS('p3users')['max-height'] = 'calc(100vh - ' + (50 + xh) + 'px)'; // 124
@@ -3136,7 +3155,7 @@
             if (xxdialogMode) return;
             var cNightMode = getstore('nightMode', '0');
             var x = '<input type=radio id=night0 name=nightmoderadio value=0 ' + ((cNightMode == 0) ? 'checked' : '') + '><label for=night0>' + "Использовать предпочтения браузера" + '</label><br>';
-            x += '<input type=radio id=night2 name=nightmoderadio value=2 ' + ((cNightMode == 2) ? 'checked' : '') + '><label for=night2>' + "Легкий режим" + '</label><br>';
+            x += '<input type=radio id=night2 name=nightmoderadio value=2 ' + ((cNightMode == 2) ? 'checked' : '') + '><label for=night2>' + "Светлый режим" + '</label><br>';
             x += '<input type=radio id=night1 name=nightmoderadio value=1 ' + ((cNightMode == 1) ? 'checked' : '') + '><label for=night1>' + "Темный режим" + '</label><br>';
             xxdialogButtons = 3;
             setModalContent('xxAddAgent', "Ночной режим", x);
@@ -4001,12 +4020,12 @@
                         x += addHtmlValue2('<label><input id=d2updateCheck2 type=checkbox class="form-check-input me-2" onclick=server_showVersionDlgUpdate()' + (((message.tags.latest == "Неизвестно") || (message.tags.current == message.tags.latest) || ((features & 2048) == 0)) ? ' disabled' : '') + ' /> ' + "Последняя версия" + '</label>', '<b>' + EscapeHtml(message.tags.latest) + '</b>');
                         x += '</div>';
                         if (((message.tags.current == message.tags.latest) && (message.tags.current == message.tags.stable)) || ((features & 2048) == 0)) {
-                            setModalContent('xxAddAgent', "Версия Remote Control", x);
+                            setModalContent('xxAddAgent', "Версия FyControl", x);
                             showModal('xxAddAgentModal', 'idx_dlgOkButton');
                         } else {
                             x += '<hr />' + "Установите флажок и нажмите ОК для начала самообновления.";
                             xxdialogTag = message.tags;
-                            setModalContent('xxAddAgent', "Версия Remote Control", x);
+                            setModalContent('xxAddAgent', "Версия FyControl", x);
                             showModal('xxAddAgentModal', 'idx_dlgOkButton', function () {
                                 server_showVersionDlgEx(2, message.tags);
                             });
@@ -4024,7 +4043,7 @@
                             var x = '<div class="dialogText dialogTextLog"><pre id=d2ServerErrorsLogPre>' + EscapeHtml(message.data) + '</pre></div>';
                             x += '<br /><div style=float:right><i role=button class="fa-fw fa-solid fa-download fa-sm" title="' + "Скачать журнал ошибок" + '" onclick=d2CopyServerErrorsToClip()></i></div>';
                             x += '<div><label><input id=d2clearErrorsCheck type=checkbox class="form-check-input me-2" onclick=server_showErrorsDlgUpdate() /> ' + "Установите флажок и нажмите ОК для очищения журнала ошибок." + '</label></div>';
-                            setModalContent('xxAddAgent', "Ошибки сервера Remote Control", x);
+                            setModalContent('xxAddAgent', "Ошибки сервера FyControl", x);
                             showModal('xxAddAgentModal', 'idx_dlgOkButton', server_showErrorsDlgEx);
                             server_showErrorsDlgUpdate();
                         }
@@ -6780,7 +6799,7 @@
             }
             x += '<div id=urlInviteDiv>' + format("Пригласите установить Mesh Agent поделившись ссылкой. Эта ссылка ведет на инструкции для установки для группы устройств \\\"{0}\\\". Ссылка общедоступна и не требует наличия учетной записи на сервере.", EscapeHtml(mesh.name)) + '<br /><br />';
             x += addHtmlFormFloating("Срок действия ссылки", '<select id=d2inviteExpire class=form-select onchange=d2RequestInvitationLink()><option value=1>' + "1 час" + '</option><option value=8>' + "8 часов" + '</option><option value=24>' + "1 день" + '</option><option value=168>' + "1 неделя" + '</option><option value=5040>' + "1 месяц" + '</option><option value=0>' + "Неограниченно" + '</option></select>');
-            x += addHtmlFormFloating("Агенты", '<select id=d2agentType class=form-select onchange=d2ChangedInviteType()><option value=0>' + "Все доступные агенты" + '</option><option value=1>' + "Агент Remote Control для Windows" + '</option><option value=2>' + "Агент Remote Control для Linux" + '</option><option value=4>' + "Агент Remote Control для macOS" + '</option><option value=8>' + "Помощник MeshCentral" + '</option><option value=16>' + "Агент Remote Control для Android" + '</option></select>');
+            x += addHtmlFormFloating("Агенты", '<select id=d2agentType class=form-select onchange=d2ChangedInviteType()><option value=0>' + "Все доступные агенты" + '</option><option value=1>' + "Агент FyControl для Windows" + '</option><option value=2>' + "Агент FyControl для Linux" + '</option><option value=4>' + "Агент FyControl для macOS" + '</option><option value=8>' + "Помощник MeshCentral" + '</option><option value=16>' + "Агент FyControl для Android" + '</option></select>');
             x += '<div id=d2agentInstallTypeDiv>';
             x += addHtmlFormFloating("Тип установки", '<select id=d2agentInviteType class=form-select onchange=d2RequestInvitationLink()><option value=0>' + "Фоновый и интерактивный" + '</option><option value=2>' + "Только фоновый" + '</option><option value=1>' + "Только интерактивный режим" + '</option></select>');
             x += '</div>';
@@ -7400,7 +7419,7 @@
             var op = Q('d2deviceop').value, title = Q('dp2notifyTitle').value, msg = Q('d2notifyMsg').value, chkNodeIds = getCheckedDevices(), timeout = parseFloat(Q('d2notifyTimeout').value);
             if (msg.length == 0) return;
             if (title == '') { title = decodeURIComponent('{{{extitle}}}'); }
-            if (title == '') { title = "Remote Control"; }
+            if (title == '') { title = "FyControl"; }
             if (isNaN(timeout)) { timeout = 2; }
             if (op == 1) { // MessageBox
                 for (var i = 0; i < chkNodeIds.length; i++) { meshserver.send({ action: 'msg', type: 'messagebox', nodeid: chkNodeIds[i], title: title, msg: msg, timeout: (timeout * 60000) }); }
@@ -9806,7 +9825,7 @@
 
         function deviceMessageFunctionEx() {
             var title = decodeURIComponent('{{{extitle}}}'), timeout = parseFloat(Q('d2devTimeout').value);
-            if (title == '') { title = "Remote Control"; }
+            if (title == '') { title = "FyControl"; }
             if (isNaN(timeout)) { timeout = 2; }
             if (currentNode.pmt == 1) {
                 meshserver.send({ action: 'pushmessage', nodeid: currentNode._id, title: title, msg: Q('d2devMessage').value });
@@ -9996,7 +10015,7 @@
             var op = Q('d2deviceop').value, title = Q('dp2notifyTitle').value, msg = Q('d2notifyMsg').value, timeout = parseFloat(Q('d2notifyTimeout').value);
             if (msg.length == 0) return;
             if (title == '') { title = decodeURIComponent('{{{extitle}}}'); }
-            if (title == '') { title = "Remote Control"; }
+            if (title == '') { title = "FyControl"; }
             if (isNaN(timeout)) { timeout = 2; }
             if (op == 1) { // MessageBox
                 meshserver.send({ action: 'msg', type: 'messagebox', nodeid: currentNode._id, title: title, msg: msg, timeout: (timeout * 60000) });
@@ -11206,30 +11225,31 @@
 
         function askRdpCredentials() {
             if (xxdialogMode) return;
-            var x = '<div>';
+            var x = '<div>' + rdpLoginHelp();
             if (currentNode.rdp == 1) {
-                x += addHtmlFormFloating("Учетные данные", '<select id=d2mode class="form-select" onchange=askRdpCredentialsValidate()><option value=1>' + "Использовать учетные данные сервера" + '</option><option value=2>' + "Использовать новые учетные данные" + '</option></select>');
+                x += addHtmlFormFloating("Учетные данные", '<select id=d2mode class="form-select" onchange=askRdpCredentialsValidate()><option value=1>' + "Использовать сохранённые данные Windows" + '</option><option value=2>' + "Использовать новые учетные данные" + '</option></select>');
                 x += '<div id=d2cred style=display:none>';
             } else {
                 x += '<div id=d2cred>';
             }
-            x += addHtmlFormFloating("Домен", '<input type=text id=d2domain class="form-control" maxlength=128 />');
-            x += addHtmlFormFloating("Имя пользователя", '<input type=text id=d2user class="form-control" onKeyUp=askRdpCredentialsValidate() maxlength=128 />');
+            x += addHtmlFormFloating("Домен (необязательно)", '<input type=text id=d2domain class="form-control" maxlength=128 />');
+            x += addHtmlFormFloating("Пользователь Windows", '<input type=text id=d2user class="form-control" oninput=askRdpCredentialsValidate() maxlength=128 />');
             x += addHtmlFormFloating("Пароль", '<input type=password id=d2pass class="form-control" maxlength=128 autocomplete=off />');
-            if ((features2 & 0x00400000) == 0) { x += addHtmlValue("", '<label><input type="checkbox" class="form-check-input me-2" id=d2savecred>' + "Запомнить учетные данные" + '</label>'); }
+            if ((features2 & 0x00400000) == 0) { x += addHtmlValue("", '<label><input type="checkbox" class="form-check-input me-2" id=d2savecred>' + "Сохранить данные входа на сервере" + '</label>'); }
             x += '</div>';
             x += MoreStart();
             x += addHtmlFormFloating("Альтернативная оболочка", '<input type=text id=d2altshell class="form-control" maxlength=2048 />');
             x += addHtmlFormFloating("Рабочий каталог", '<input type=text id=d2workdir class="form-control" maxlength=2048 />');
             x += MoreEnd();
-            setModalContent('xxAddAgent', "Учетные данные RDP", x);
+            setModalContent('xxAddAgent', "Вход в Windows по RDP", x);
             showModal('xxAddAgentModal', 'idx_dlgOkButton', () => askRdpCredentialsEx());
+            // Оба варианта диалога при открытии заново включают кнопку ОК.
+            askRdpCredentialsValidate();
         }
 
         function askRdpCredentialsValidate() {
-            var ok = true;
             if (currentNode.rdp == 1) { QV('d2cred', Q('d2mode').value == 2); if (Q('d2mode').value == 1) { QE('idx_dlgOkButton', true); return; } }
-            QE('idx_dlgOkButton', Q('d2user').value != '');
+            QE('idx_dlgOkButton', Q('d2user').value.trim() !== '');
         }
 
         function askRdpCredentialsEx() {
@@ -17254,7 +17274,7 @@
         function server_showVersionDlg() {
             if (xxdialogMode) return false;
             xxdialogMode = 2; xxdialogTag = 'MeshCentralServerUpdate';
-            setModalContent('xxAddAgent', "Версия Remote Control", "Загрузка...");
+            setModalContent('xxAddAgent', "Версия FyControl", "Загрузка...");
             showModal('xxAddAgentModal', 'idx_dlgOkButton');
             meshserver.send({ action: 'serverversion' });
             return false;
@@ -18014,7 +18034,7 @@
                 x += '<label><input type=checkbox class="form-check-input me-2" onchange=p20validateAddMeshUserDialog() id=p20manageusers>' + "Управление пользователями группы устройств" + '</label><br>';
                 x += '<label><input type=checkbox class="form-check-input me-2" onchange=p20validateAddMeshUserDialog() id=p20managecomputers>' + "Управление компьютерами группы устройств" + '</label><br>';
             }
-            x += '<label><input type=checkbox class="form-check-input me-2" onchange=p20validateAddMeshUserDialog() id=p20remotecontrol>' + "Remote Control & Relay" + '</label><br>';
+            x += '<label><input type=checkbox class="form-check-input me-2" onchange=p20validateAddMeshUserDialog() id=p20remotecontrol>' + "Удалённое управление и ретрансляция" + '</label><br>';
             x += '<label><input type=checkbox class="form-check-input me-2" onchange=p20validateAddMeshUserDialog() id=p20remoteview style=margin-left:12px>' + "Только просмотр экрана без ввода" + '</label><br>';
             x += '<label><input type=checkbox class="form-check-input me-2" onchange=p20validateAddMeshUserDialog() id=p20remotelimitedinput style=margin-left:12px>' + "Ограничить элементы ввода" + '</label><br>';
             if (serverinfo.guestdevicesharing !== false) { x += '<label><input type=checkbox class="form-check-input me-2" onchange=p20validateAddMeshUserDialog() id=p20guestshare style=margin-left:12px>' + "Делиться с гостями" + '</label><br>'; }
@@ -18462,7 +18482,7 @@
                 x += '<div style=width:100%;text-align:center><a rel="noreferrer noopener" target=_blank href="' + url + '">' + url + '</a></div><br />';
                 x += '<div style=margin-bottom:5px><label><input id=agentJoinCheck type=checkbox class="form-check-input me-2" onclick=p20editmeshInviteCodeValidate() />' + "Включить коды приглашения" + '</label></div>';
                 x += addHtmlFormFloating("Пригласительные коды", '<input id=agentInviteCode class="form-control" onkeyup=p20editmeshInviteCodeValidate() placeholder="code1, code2, code3" />');
-                x += addHtmlFormFloating("Агенты", '<select id=agentType class="form-select" onchange=p20editmeshInviteCodeValidate()><option value=0>' + "Все доступные агенты" + '</option><option value=1>' + "Агент Remote Control для Windows" + '</option><option value=2>' + "Агент Remote Control для Linux" + '</option><option value=4>' + "Агент Remote Control для macOS" + '</option><option value=8>' + "Помощник MeshCentral" + '</option></select>');
+                x += addHtmlFormFloating("Агенты", '<select id=agentType class="form-select" onchange=p20editmeshInviteCodeValidate()><option value=0>' + "Все доступные агенты" + '</option><option value=1>' + "Агент FyControl для Windows" + '</option><option value=2>' + "Агент FyControl для Linux" + '</option><option value=4>' + "Агент FyControl для macOS" + '</option><option value=8>' + "Помощник MeshCentral" + '</option></select>');
                 x += '<div id=d2agentInstallTypeDiv>';
                 x += addHtmlFormFloating("Тип установки", '<select id=agentInviteType class="form-select"><option value=0>' + "Фоновый и интерактивный" + '</option><option value=2>' + "Только фоновый" + '</option><option value=1>' + "Только интерактивный режим" + '</option></select>');
                 x += '</div>';
@@ -21457,7 +21477,9 @@
 
             switch(action) {
                 case 'devices': goForward('devices'); break;
+                {{#if consoleFeatures.monitoring}}
                 case 'monitoring': goForward('monitoring'); break;
+                {{/if}}
                 case 'events': goForward('events'); break;
                 case 'users': goForward('users'); break;
                 case 'files': goForward('files'); break;
@@ -22977,7 +22999,9 @@
             if (idtype == 'node') { setupDeviceMenu(0); gotoDevice(id); }
             if (idtype == 'mesh') { gotoMesh(id); }
             if (idtype == 'devices') { go(1); }
+            {{#if consoleFeatures.monitoring}}
             if (idtype == 'monitoring') { go(7); }
+            {{/if}}
             if (idtype == 'account') { go(2); }
             if (idtype == 'events') { go(3); }
             if (idtype == 'users') { go(4); }
@@ -22994,6 +23018,10 @@
         }
 
         function go(x, event) {
+            {{#unless consoleFeatures.monitoring}}
+            // Старые закладки на страницу установок ведут к списку компьютеров.
+            if (x == 7) x = 1;
+            {{/unless}}
             if (event && ((event.which == 3) || (event.button == 2))) return; // ignore right clicks as they are handled elsewhere
             // Remind the user to add two factor authentication
             if ((features & 0x00040000) && (count2factoraAuths() == 0) && (x > 2)) {
@@ -23067,14 +23095,14 @@
             }
 
             // Remove top bar selection
-            var mainBarItems = ['MainMenuMyDevices', 'MainMenuMonitoring', 'MainMenuMyAccount', 'MainMenuMyEvents', 'MainMenuMyFiles', 'MainMenuMyUsers', 'MainMenuMyServer'];
+            var mainBarItems = ['MainMenuMyDevices', {{#if consoleFeatures.monitoring}}'MainMenuMonitoring', {{/if}}'MainMenuMyAccount', 'MainMenuMyEvents', 'MainMenuMyFiles', 'MainMenuMyUsers', 'MainMenuMyServer'];
             for (var i in mainBarItems) {
                 QC(mainBarItems[i]).remove('fullselect');
                 QC(mainBarItems[i]).remove('semiselect');
             }
 
             // Remove left bar selection
-            var leftBarItems = ['LeftMenuMyDevices', 'LeftMenuMonitoring', 'LeftMenuMyAccount', 'LeftMenuMyEvents', 'LeftMenuMyFiles', 'LeftMenuMyUsers', 'LeftMenuMyServer'];
+            var leftBarItems = ['LeftMenuMyDevices', {{#if consoleFeatures.monitoring}}'LeftMenuMonitoring', {{/if}}'LeftMenuMyAccount', 'LeftMenuMyEvents', 'LeftMenuMyFiles', 'LeftMenuMyUsers', 'LeftMenuMyServer'];
             for (var i in leftBarItems) {
                 QC(leftBarItems[i]).remove('lbbuttonsel');
                 QC(leftBarItems[i]).remove('lbbuttonsel2');
@@ -23091,10 +23119,12 @@
             if (x == 1 || (backView == 1) || ((backView == 0) && (x >= 9 && x < 20))) {
                 QC('MainMenuMyDevices').add(mainMenuActiveClass);
                 QC('LeftMenuMyDevices').add(leftMenuActiveClass);
+            {{#if consoleFeatures.monitoring}}
             } else if (x == 7) {
                 // Monitoring
                 QC('MainMenuMonitoring').add(mainMenuActiveClass);
                 QC('LeftMenuMonitoring').add(leftMenuActiveClass);
+            {{/if}}
             } else if (x == 2 || (backView == 2) || ((backView == 0) && (x >= 20 && x < 30))) {
                 // My Account
                 QC('MainMenuMyAccount').add(mainMenuActiveClass);
@@ -23150,7 +23180,9 @@
             if ((x == 15) || (x == 115)) { setupConsole(); }
 
             if (x == 1) mainUpdate(4);
+            {{#if consoleFeatures.monitoring}}
             if (typeof monitoringSetActive === 'function') monitoringSetActive(x == 7);
+            {{/if}}
 
             // Setup web notifications
             if ((x == 2) && Notification) { QV('accountEnableNotificationsSpan', Notification.permission != 'granted'); }
@@ -23231,8 +23263,8 @@
                         //  'downgrade': 'Downgrade' // disabling until plugins have prior versions available for better testing
                     }
                 };
-                var vers_not_compat = ' [ <span onclick="return setDialogMode(2, \'Проблема совместимости\', 1, null, \'Эта версия плагина несовместима с установленной версией Remote Control. Сначала обновите Remote Control.\');" title="' + "Несовместимая версия — сначала обновите Remote Control" + '" style="cursor: pointer; color:red;"> ! </span> ]';
-                var vers_not_compat = ' [ <span onclick="return setModalContent(\'xxAddAgent\', \'Проблема совместимости\', \'Эта версия плагина несовместима с установленной версией Remote Control. Сначала обновите Remote Control.\');showModal(\'xxAddAgentModal\', \'idx_dlgOkButton\');" title="' + "Несовместимая версия — сначала обновите Remote Control" + '" style="cursor: pointer; color:red;"> ! </span> ]';
+                var vers_not_compat = ' [ <span onclick="return setDialogMode(2, \'Проблема совместимости\', 1, null, \'Эта версия плагина несовместима с установленной версией FyControl. Сначала обновите FyControl.\');" title="' + "Несовместимая версия — сначала обновите FyControl" + '" style="cursor: pointer; color:red;"> ! </span> ]';
+                var vers_not_compat = ' [ <span onclick="return setModalContent(\'xxAddAgent\', \'Проблема совместимости\', \'Эта версия плагина несовместима с установленной версией FyControl. Сначала обновите FyControl.\');showModal(\'xxAddAgentModal\', \'idx_dlgOkButton\');" title="' + "Несовместимая версия — сначала обновите FyControl" + '" style="cursor: pointer; color:red;"> ! </span> ]';
 
                 var tbl = Q('p42tbl');
                 installedPluginList.forEach(function (p) {
