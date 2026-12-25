@@ -22,7 +22,3 @@ deploy/config.json
 deploy/.runtime/
 *.bundle
 *.bundle.sha256
-
-# Local GeoIP data
-*.mmdb
-*.mmdb.gz
