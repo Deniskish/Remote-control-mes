@@ -71,6 +71,7 @@ module.exports.CreateWebServer = function (parent, db, args, certificates, doneF
     obj.app = obj.express();
 
     const consoleFeatures = require('./console-features.js').resolveConsoleFeatures(parent.config.settings.features);
+    obj.deviceLocations = require('./device-location.js').createDeviceLocations(parent.config.domains, parent.datapath, consoleFeatures.multiScreen);
     let monitoringJsonParser;
     // Создание сервиса читает или создаёт monitoring-machines.json.
     // При выключенном модуле даже существующий реестр не трогаем.
@@ -3405,6 +3406,7 @@ module.exports.CreateWebServer = function (parent, db, args, certificates, doneF
                     serverPublicPort: httpsPort,
                     serverfeatures: serverFeatures,
                     consoleFeatures: consoleFeatures,
+                    localGeoIP: obj.deviceLocations.status(domain),
                     features: allFeatures.features,
                     features2: allFeatures.features2,
                     features3: allFeatures.features3,

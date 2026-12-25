@@ -870,6 +870,8 @@ module.exports.CreateMeshAgent = function (parent, db, ws, req, args, domain) {
         // This node does not exist, create it.
         var agentName = obj.agentName ? obj.agentName : obj.agentInfo.computerName;
         var device = { type: 'node', mtype: mesh.mtype, _id: obj.dbNodeKey, icon: obj.agentInfo.platformType, meshid: obj.dbMeshKey, name: agentName, rname: obj.agentInfo.computerName, domain: domain.id, agent: { ver: obj.agentInfo.agentVersion, id: obj.agentInfo.agentId, caps: obj.agentInfo.capabilities }, host: null, firstconnect: obj.connectTime  };
+        // При первом подключении ещё нет сохранённого IP для метки нового ПК.
+        if (domain.geolocation === true && domain.localgeoip === true) device.ip = obj.remoteaddr;
         db.Set(device);
 
         // Event the new node
@@ -1058,7 +1060,8 @@ module.exports.CreateMeshAgent = function (parent, db, ws, req, args, domain) {
         }
 
         // Do this if IP location is enabled on this domain TODO: Set IP location per device group?
-        if (domain.iplocation == true) {
+        // При локальном поиске агенту не нужно обращаться к ipinfo.io.
+        if (domain.iplocation == true && domain.localgeoip !== true) {
             // Check if we already have IP location information for this node
             db.Get('iploc_' + obj.remoteaddr, function (err, iplocs) {
                 if ((iplocs != null) && (iplocs.length == 1)) {
@@ -1311,6 +1314,7 @@ module.exports.CreateMeshAgent = function (parent, db, ws, req, args, domain) {
                     }
                 case 'iplocation':
                     {
+                        if (domain.localgeoip === true) break;
                         // Sent by the agent to update location information
                         if ((command.type == 'publicip') && (command.value != null) && (typeof command.value == 'object') && (command.value.ip) && (command.value.loc)) {
                             var x = {};

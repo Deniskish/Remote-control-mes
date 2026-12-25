@@ -2039,6 +2039,11 @@
             "default": false,
             "description": "Enables the geo-location feature and device location map in the user interface, this feature is not being worked on."
           },
+          "localGeoIP": {
+            "type": "boolean",
+            "default": false,
+            "description": "Use geoip-city.mmdb in the data directory for the FyControl map. Requires geoLocation and multiScreen. Overrides external ipLocation requests."
+          },
           "ipLocation": {
             "type": "boolean",
             "default": false,

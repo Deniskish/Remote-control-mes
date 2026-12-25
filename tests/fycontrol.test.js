@@ -18,6 +18,10 @@ test('map respects the domain setting and skips invalid locations on Windows', (
     assert.equal(context.point(pc), null);
     context.features = 0x8000;
     assert.equal(context.point(pc).lat, 55.75);
+    const offline = { agent: pc.agent, conn: 0, localiploc: '51.51,-0.09', iploc: '1,2' };
+    assert.equal(context.point(offline).key, 'localiploc');
+    assert.equal(context.point({ ...offline, wifiloc: '3,4' }).key, 'wifiloc');
+    assert.equal(context.point({ ...offline, gpsloc: '3,4', userloc: '5,6' }).key, 'userloc');
     assert.equal(context.point({ ...pc, userloc: '91,181' }).lon, 40);
     assert.equal(context.point({ ...pc, userloc: '0,0' }).lat, 0);
     assert.ok(!context.point({ agent: pc.agent, conn: 1, gpsloc: ',,' }));

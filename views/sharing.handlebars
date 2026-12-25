@@ -67,7 +67,7 @@
                     &nbsp;<span id="deskstatus">Отключен</span><span id="deskmetadata"></span>
                 </div>
             </div>
-            <div id=deskarea3x style="max-height:calc(100vh - 52px);height:calc(100vh - 56px);">
+            <div id=deskarea3x>
                 <div id=DeskFocus oncontextmenu="return false" onmousedown=dmousedown(event) onmouseup=dmouseup(event) onmousemove=dmousemove(event)></div>
                 <div id=DeskParent>
                     <canvas id=Desk width=640 height=480 oncontextmenu="return false" onmousedown=dmousedown(event) onmouseup=dmouseup(event) onmousemove=dmousemove(event) onmousewheel=dmousewheel(event)></canvas>
@@ -81,7 +81,7 @@
                     <select id=termdisplays style="display:none" onchange=deskSetDisplay(event) onkeypress="return false" onkeydown="return false"></select>&nbsp;
                     <span id=DeskSaveImageButton title="Сохранить снимок экрана удаленного рабочего стола"><img src='images/icon-camera.png' onclick=deskSaveImage() height=16 width=16 style=padding-top:2px /></span>
                 </div>
-                <div style="height:22px">
+                <div class="sharing-inputs">
                     <select id="deskkeys">
                         <option value=10>Ctrl+Alt+Del</option>
                         <option value=5>Win</option>
@@ -347,6 +347,13 @@
 
         function start() {
             window.onresize = deskAdjust;
+            // После подключения, смены экрана или переноса кнопок на новую строку
+            // размер картинки может измениться без события resize самого окна.
+            if (window.ResizeObserver) {
+                new ResizeObserver(function () {
+                    if (xxcurrentView == 11) deskAdjust();
+                }).observe(Q('DeskParent'));
+            }
             document.onkeypress = ondockeypress;
             document.onkeydown = ondockeydown;
             document.onkeyup = ondockeyup;
@@ -420,7 +427,9 @@
             if ((xxcurrentView == 12) && (terminal != null) && (xtermfit != null)) { xtermfit.fit(); } // Terminal
             QS('fileArea4')['height'] = 'calc(100vh - ' + (90 + Q('fileArea2').clientHeight) + 'px)'; // Files
             var parentH = Q('DeskParent').clientHeight, parentW = Q('DeskParent').clientWidth;
+            if (!parentH || !parentW || !Q('Desk')) return;
             var deskH = Q('Desk').height, deskW = Q('Desk').width;
+            if (!deskH || !deskW) return;
 
             if (deskAspectRatio == 2) {
                 // Scale mode
@@ -439,21 +448,11 @@
                 // Fixed aspect ratio
                 if ((parentH / parentW) > (deskH / deskW)) {
                     var hNew = ((deskH * parentW) / deskW) + 'px';
-                    //if (webPageFullScreen || fullscreen) {
-                    //QS('deskarea3x').height = null;
-                    //} else {
-                    // QS('deskarea3x').height = hNew;
-                    //QS('deskarea3x').height = null;
-                    //}
                     QS('Desk').height = hNew;
                     QS('Desk').width = '100%';
                 } else {
                     var wNew = ((deskW * parentH) / deskH) + 'px';
-                    //if (webPageFullScreen || fullscreen) {
-                    //QS('Desk').height = null;
-                    //} else {
                     QS('Desk').height = '100%';
-                    //}
                     QS('Desk').width = wNew;
                 }
                 QS('Desk')['margin-top'] = null;
@@ -864,8 +863,6 @@
             fullscreen = !fullscreen;
             if (fullscreen) {
                 QC('body').add('fulldesk');
-                QS('deskarea3x')['height'] = '100%';
-                QS('deskarea3x')['max-height'] = '100%';
                 if (xtermActive) {
                     // XTerm terminal
                     QS('termTable')['position'] = 'absolute';
@@ -886,8 +883,6 @@
                 var hide = urlargs.hide;
                 if (footerBar == false) { hide |= 4; }
                 var xh = (((hide & 1) ? 0 : 66) + ((hide & 2) ? 0 : 24) + ((hide & 4) ? 0 : 45) + ((hide & 8) ? 0 : 60)); // 0 to 195
-                QS('deskarea3x')['height'] = 'calc(100vh - ' + (75 + xh) + 'px)';
-                QS('deskarea3x')['max-height'] = 'calc(100vh - ' + (75 + xh) + 'px)';
                 if (xtermActive) {
                     // XTerm terminal
                     QS('termTable')['position'] = null;

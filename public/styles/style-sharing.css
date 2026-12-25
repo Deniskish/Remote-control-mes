@@ -63,3 +63,39 @@
     top: 3px;
     left: 3px;
 }
+
+/* Высота панелей зависит от языка, масштаба и числа строк кнопок.
+   Вся оставшаяся площадь принадлежит удалённому экрану. */
+#p11 #deskarea0 {
+    height: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas: "deskarea1" "deskarea3" "deskarea4";
+}
+#p11 #deskarea3x {
+    grid-area: deskarea3;
+    height: auto;
+    max-height: none;
+    min-height: 0;
+}
+#p11 #deskarea1,
+#p11 #deskarea4 {
+    height: auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 3px 6px;
+}
+#p11 .toright2 {
+    order: 1;
+    margin-left: auto;
+}
+#p11 .sharing-inputs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+}

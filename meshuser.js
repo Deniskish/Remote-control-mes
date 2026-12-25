@@ -453,6 +453,11 @@ module.exports.CreateMeshUser = function (parent, db, ws, req, args, domain, use
                                 }
                             }
 
+                            // При смене сети обновляем метку так же, как при загрузке списка.
+                            if (event.domain === domain.id && event.node && (event.action === 'changenode' || event.action === 'addnode')) {
+                                event = { ...event, node: parent.deviceLocations.forConsole(domain, event.node) };
+                            }
+
                             // This is a MeshCentral Satellite message
                             if (event.action == 'satellite') { if ((obj.ws.satelliteFlags & event.satelliteFlags) != 0) { try { ws.send(JSON.stringify(event)); } catch (ex) { } return; } }
 
@@ -862,7 +867,7 @@ module.exports.CreateMeshUser = function (parent, db, ws, req, args, domain, use
                                 }
                             }
 
-                            r[meshid].push(docs[i]);
+                            r[meshid].push(parent.deviceLocations.forConsole(domain, docs[i]));
                         }
                         const response = { action: 'nodes', responseid: command.responseid, nodes: r, tag: command.tag };
                         if (domain.maxdeviceview != null) {

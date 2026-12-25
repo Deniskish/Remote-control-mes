@@ -71,7 +71,7 @@
     <script keeplink=1 src="scripts/console-common.js"></script>
     {{#if consoleFeatures.multiScreen}}
     <link rel="stylesheet" href="styles/mes-hub.css" />
-    <script keeplink=1 src="scripts/mes-hub.js" data-mes="{{consoleFeatures.mes}}"></script>
+    <script keeplink=1 src="scripts/mes-hub.js" data-mes="{{consoleFeatures.mes}}" data-geoip="{{localGeoIP}}"></script>
     {{/if}}
     {{{customJSTags}}}
     <title>{{{title}}}</title>
@@ -4662,6 +4662,7 @@
                                 node.osdesc = message.event.node.osdesc;
                                 node.publicip = message.event.node.publicip;
                                 node.iploc = message.event.node.iploc;
+                                node.localiploc = message.event.node.localiploc;
                                 node.wifiloc = message.event.node.wifiloc;
                                 node.gpsloc = message.event.node.gpsloc;
                                 node.tags = message.event.node.tags;

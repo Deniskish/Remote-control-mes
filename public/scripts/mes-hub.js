@@ -6,6 +6,7 @@
     if (self !== top) return;
     // Метка MES зависит от профиля сервера. Сами вкладки доступны в обоих режимах.
     const mesMode = document.currentScript.dataset.mes === 'true';
+    const geoIP = document.currentScript.dataset.geoip;
     const tabs = new Map(), pendingWake = new Map(), invitations = new Map();
     const labels = { 10: 'Сведения', 11: 'Экран', 12: 'Терминал', 13: 'Файлы', 9: 'PowerShell', 6: 'PowerShell админа' };
     let activeTab, refreshTimer, wakeId = 0, zoom = 1;
@@ -194,12 +195,12 @@
     // Не вычисляем положение по имени, ОС или адресу устройства в браузере.
     function point(n) {
         if (!(features & 0x8000)) return null;
-        for (const [key, source] of [['userloc','Вручную'],['gpsloc','GPS'],['wifiloc','Wi-Fi'],['iploc','IP, примерно']]) {
+        for (const [key, source] of [['userloc','Вручную'],['gpsloc','GPS'],['wifiloc','Wi-Fi'],['localiploc','IP, примерно'],['iploc','IP, примерно']]) {
             if (typeof n[key] !== 'string') continue;
             const parts = n[key].split(',');
             if (!parts[0]?.trim() || !parts[1]?.trim()) continue;
             const lat = Number(parts[0]), lon = Number(parts[1]);
-            if (Math.abs(lat) <= 90 && Math.abs(lon) <= 180) return { lat, lon, source };
+            if (Math.abs(lat) <= 90 && Math.abs(lon) <= 180) return { lat, lon, source, key };
         }
     }
     function editLocation(n, loc) {
@@ -233,7 +234,7 @@
         world.replaceChildren();
         const places = new Map();
         const geoEnabled = (features & 0x8000) !== 0;
-        let count = 0;
+        let count = 0, hasLocalIP = false;
         for (const n of list) {
             const row = el('article'), info = el('div'), actions = el('div');
             const rights = GetNodeRights(n), admin = rights === 0xFFFFFFFF, live = !!(n.conn & 1);
@@ -268,7 +269,12 @@
                     const key = loc.lat + ',' + loc.lon;
                     if (!places.has(key)) places.set(key, { x, y, devices: [] });
                     places.get(key).devices.push({ name:n.name, live, source:loc.source, row, actions });
-                    actions.append(button(loc.source + ' · ' + loc.lat.toFixed(3) + ', ' + loc.lon.toFixed(3), () => setZoom(Math.max(4,zoom),x,y)));
+                    // GeoIP определяет район выхода в интернет, а не адрес здания.
+                    if (loc.key === 'localiploc') hasLocalIP = true;
+                    const approximate = loc.key === 'localiploc' || loc.key === 'iploc';
+                    const label = approximate ? (live ? loc.source : 'Последний IP, примерно') :
+                        loc.source + ' · ' + loc.lat.toFixed(3) + ', ' + loc.lon.toFixed(3);
+                    actions.append(button(label, () => setZoom(Math.max(4,zoom),x,y)));
                 }
                 if (!loc) info.append(el('small', (rights & 4) ? 'Координаты не указаны' : 'Для установки метки обратитесь к администратору'));
                 if (rights & 4) actions.append(button(loc ? 'Изменить точку' : 'Указать точку', () => editLocation(n, loc)));
@@ -303,7 +309,15 @@
         } else if (!count) {
             summary.textContent = list.length ? 'Нет координат. Нажмите «Указать точку» рядом с ПК. Кнопка доступна с правом управления устройством.' : 'Нет устройств для отображения на карте.';
         } else {
-            summary.textContent = 'На карте ' + count + ' из ' + list.length + ' · По IP показано примерное место · NASA Blue Marble';
+            summary.textContent = 'На карте ' + count + ' из ' + list.length + ' · NASA Blue Marble';
+        }
+        if (geoEnabled && geoIP === 'missing') summary.append(' База geoip-city.mmdb не загружена.');
+        if (hasLocalIP) {
+            const credit = el('a', 'IP Geolocation by DB-IP');
+            credit.href = 'https://db-ip.com/';
+            credit.target = '_blank';
+            credit.rel = 'noopener noreferrer';
+            summary.append(' · Метка по IP показывает примерное место выхода в интернет · ', credit);
         }
     }
     function init() {
