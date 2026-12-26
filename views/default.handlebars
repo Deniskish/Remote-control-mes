@@ -61,6 +61,7 @@
     <script keeplink=1 src="scripts/console-common.js"></script>
     {{#if consoleFeatures.multiScreen}}
     <link rel="stylesheet" href="styles/mes-hub.css" />
+    {{#if consoleFeatures.scripts}}<script keeplink=1 src="scripts/device-reports.js"></script>{{/if}}
     <script keeplink=1 src="scripts/mes-hub.js" data-mes="{{consoleFeatures.mes}}" data-geoip="{{localGeoIP}}"></script>
     {{/if}}
     {{{customJSTags}}}
@@ -180,7 +181,7 @@
             </div>
             <p id="logoutControl"><span id=logoutControlSpan class="logoncontrolspan"></span><span id=idleTimeoutNotify style="color:yellow"></span></p>
             <div class=textnewui id=textnewui onmouseup=toggleBootstrapUIMode() onkeypress="if (event.key=='Enter') { toggleBootstrapUIMode(); }">
-                <b>Попробовать современный интерфейс FyControl</b>
+                <b>Попробовать современный интерфейс Hotkeys</b>
             </div>
         </div>
         <div id="page_leftbar">
@@ -3136,10 +3137,10 @@
                         x += addHtmlValue2('<label><input id=d2updateCheck2 type=checkbox onclick=server_showVersionDlgUpdate()' + (((message.tags.latest == "Неизвестно") || (message.tags.current == message.tags.latest) || ((features & 2048) == 0))?' disabled':'') + ' /> ' + "Последняя версия" + '</label>', '<b>' + EscapeHtml(message.tags.latest) + '</b>');
                         x += '</div>';
                         if (((message.tags.current == message.tags.latest) && (message.tags.current == message.tags.stable)) || ((features & 2048) == 0)) {
-                            setDialogMode(2, "Версия FyControl", 1, null, x);
+                            setDialogMode(2, "Версия Hotkeys", 1, null, x);
                         } else {
                             x += '<hr />' + "Установите флажок и нажмите ОК для начала самообновления.";
-                            setDialogMode(2, "Версия FyControl", 3, server_showVersionDlgEx, x, message.tags);
+                            setDialogMode(2, "Версия Hotkeys", 3, server_showVersionDlgEx, x, message.tags);
                             server_showVersionDlgUpdate();
                         }
                     }
@@ -3153,7 +3154,7 @@
                             var x = '<div class="dialogText dialogTextLog"><pre id=d2ServerErrorsLogPre>' + EscapeHtml(message.data) + '</pre></div>';
                             x += '<br /><div style=float:right><img src=images/link4.png height=10 width=10 title="' + "Скачать журнал ошибок" + '" style=cursor:pointer onclick=d2CopyServerErrorsToClip()></div>';
                             x += '<div><label><input id=d2clearErrorsCheck type=checkbox onclick=server_showErrorsDlgUpdate() /> ' + "Установите флажок и нажмите ОК для очищения журнала ошибок." + '</label></div>';
-                            setDialogMode(2, "Ошибки сервера FyControl", 3, server_showErrorsDlgEx, x);
+                            setDialogMode(2, "Ошибки сервера Hotkeys", 3, server_showErrorsDlgEx, x);
                             server_showErrorsDlgUpdate();
                         }
                     }
@@ -5834,7 +5835,7 @@
             }
             x += '<div id=urlInviteDiv>' + format("Пригласите установить Mesh Agent поделившись ссылкой. Эта ссылка ведет на инструкции для установки для группы устройств \\\"{0}\\\". Ссылка общедоступна и не требует наличия учетной записи на сервере.", EscapeHtml(mesh.name)) + '<br /><br />';
             x += addHtmlValue("Срок действия ссылки", '<select id=d2inviteExpire style=width:236px onchange=d2RequestInvitationLink()><option value=1>' + "1 час" + '</option><option value=8>' + "8 часов" + '</option><option value=24>' + "1 день" + '</option><option value=168>' + "1 неделя" + '</option><option value=5040>' + "1 месяц" + '</option><option value=0>' + "Неограниченно" + '</option></select>');
-            x += addHtmlValue("Агенты", '<select id=d2agentType style=width:236px onchange=d2ChangedInviteType()><option value=0>' + "Все доступные агенты" + '</option><option value=1>' + "Агент FyControl для Windows" + '</option><option value=2>' + "Агент FyControl для Linux" + '</option><option value=4>' + "Агент FyControl для macOS" + '</option><option value=8>' + "Помощник MeshCentral" + '</option><option value=16>' + "Агент FyControl для Android" + '</option></select>');
+            x += addHtmlValue("Агенты", '<select id=d2agentType style=width:236px onchange=d2ChangedInviteType()><option value=0>' + "Все доступные агенты" + '</option><option value=1>' + "Агент Hotkeys для Windows" + '</option><option value=2>' + "Агент Hotkeys для Linux" + '</option><option value=4>' + "Агент Hotkeys для macOS" + '</option><option value=8>' + "Помощник MeshCentral" + '</option><option value=16>' + "Агент Hotkeys для Android" + '</option></select>');
             x += '<div id=d2agentInstallTypeDiv>';
             x += addHtmlValue("Тип установки", '<select id=d2agentInviteType style=width:236px onchange=d2RequestInvitationLink()><option value=0>' + "Фоновый и интерактивный" + '</option><option value=2>' + "Только фоновый" + '</option><option value=1>' + "Только интерактивный режим" + '</option></select>');
             x += '</div>';
@@ -6322,7 +6323,7 @@
             var op = Q('d2deviceop').value, title = Q('dp2notifyTitle').value, msg = Q('d2notifyMsg').value, chkNodeIds = getCheckedDevices(), timeout = parseFloat(Q('d2notifyTimeout').value);
             if (msg.length == 0) return;
             if (title == '') { title = decodeURIComponent('{{{extitle}}}'); }
-            if (title == '') { title = "FyControl"; }
+            if (title == '') { title = "Hotkeys"; }
             if (isNaN(timeout)) { timeout = 2; }
             if (op == 1) { // MessageBox
                 for (var i = 0; i < chkNodeIds.length; i++) { meshserver.send({ action: 'msg', type: 'messagebox', nodeid: chkNodeIds[i], title: title, msg: msg, timeout: (timeout * 60000) }); }
@@ -8701,7 +8702,7 @@
 
         function deviceMessageFunctionEx() {
             var title = decodeURIComponent('{{{extitle}}}'), timeout = parseFloat(Q('d2devTimeout').value);
-            if (title == '') { title = "FyControl"; }
+            if (title == '') { title = "Hotkeys"; }
             if(isNaN(timeout)){ timeout = 2; }
             if (currentNode.pmt == 1) {
                 meshserver.send({ action: 'pushmessage', nodeid: currentNode._id, title: title, msg: Q('d2devMessage').value });
@@ -8763,7 +8764,7 @@
             var op = Q('d2deviceop').value, title = Q('dp2notifyTitle').value, msg = Q('d2notifyMsg').value, timeout = parseFloat(Q('d2notifyTimeout').value);
             if (msg.length == 0) return;
             if (title == '') { title = decodeURIComponent('{{{extitle}}}'); }
-            if (title == '') { title = "FyControl"; }
+            if (title == '') { title = "Hotkeys"; }
             if(isNaN(timeout)){ timeout = 2; }
             if (op == 1) { // MessageBox
                 meshserver.send({ action: 'msg', type: 'messagebox', nodeid: currentNode._id, title: title, msg: msg, timeout: (timeout * 60000) });
@@ -14928,7 +14929,7 @@
 
         function server_showVersionDlg() {
             if (xxdialogMode) return false;
-            setDialogMode(2, "Версия FyControl", 1, null, "Загрузка...", 'MeshCentralServerUpdate');
+            setDialogMode(2, "Версия Hotkeys", 1, null, "Загрузка...", 'MeshCentralServerUpdate');
             meshserver.send({ action: 'serverversion' });
             return false;
         }
@@ -16063,7 +16064,7 @@
                 x += '<div style=width:100%;text-align:center><a rel="noreferrer noopener" target=_blank href="' + url + '">' + url + '</a></div><br />';
                 x += '<div style=margin-bottom:5px><label><input id=agentJoinCheck type=checkbox onclick=p20editmeshInviteCodeValidate() />' + "Включить коды приглашения" + '</label></div>';
                 x += addHtmlValue("Пригласительные коды", '<input id=agentInviteCode style=width:236px onkeyup=p20editmeshInviteCodeValidate() placeholder="code1, code2, code3" />');
-                x += addHtmlValue("Агенты", '<select id=agentType style=width:236px onchange=p20editmeshInviteCodeValidate()><option value=0>' + "Все доступные агенты" + '</option><option value=1>' + "Агент FyControl для Windows" + '</option><option value=2>' + "Агент FyControl для Linux" + '</option><option value=4>' + "Агент FyControl для macOS" + '</option><option value=8>' + "Помощник MeshCentral" + '</option></select>');
+                x += addHtmlValue("Агенты", '<select id=agentType style=width:236px onchange=p20editmeshInviteCodeValidate()><option value=0>' + "Все доступные агенты" + '</option><option value=1>' + "Агент Hotkeys для Windows" + '</option><option value=2>' + "Агент Hotkeys для Linux" + '</option><option value=4>' + "Агент Hotkeys для macOS" + '</option><option value=8>' + "Помощник MeshCentral" + '</option></select>');
                 x += '<div id=d2agentInstallTypeDiv>';
                 x += addHtmlValue("Тип установки", '<select id=agentInviteType style=width:236px><option value=0>' + "Фоновый и интерактивный" + '</option><option value=2>' + "Только фоновый" + '</option><option value=1>' + "Только интерактивный режим" + '</option></select>');
                 x += '</div>';
@@ -20449,7 +20450,7 @@
                         //  'downgrade': 'Downgrade' // disabling until plugins have prior versions available for better testing
                     }
                 };
-                var vers_not_compat = ' [ <span onclick="return setDialogMode(2, \'Проблема совместимости\', 1, null, \'Эта версия плагина несовместима с установленной версией FyControl. Сначала обновите FyControl.\');" title="' + "Несовместимая версия — сначала обновите FyControl" + '" style="cursor: pointer; color:red;"> ! </span> ]';
+                var vers_not_compat = ' [ <span onclick="return setDialogMode(2, \'Проблема совместимости\', 1, null, \'Эта версия плагина несовместима с установленной версией Hotkeys. Сначала обновите Hotkeys.\');" title="' + "Несовместимая версия — сначала обновите Hotkeys" + '" style="cursor: pointer; color:red;"> ! </span> ]';
 
                 var tbl = document.getElementById('p42tbl');
                 installedPluginList.forEach(function(p){

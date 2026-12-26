@@ -15,7 +15,7 @@ function createDeviceLocations(domains, dataPath, multiScreen) {
         try {
             reader = new Reader(fs.readFileSync(file));
         } catch (err) {
-            console.warn('FyControl: cannot load ' + file + ' (' + err.message + '), manual markers remain available.');
+            console.warn('Hotkeys: cannot load ' + file + ' (' + err.message + '), manual markers remain available.');
         }
     }
 

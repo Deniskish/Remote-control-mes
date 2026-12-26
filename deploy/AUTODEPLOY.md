@@ -1,4 +1,4 @@
-# Обновление действующего FronControl
+# Обновление действующего Hotkeys
 
 Сервер использует существующий проект Docker Compose `froncontrol` в
 `/opt/froncontrol/deploy`. Внешний HTTPS обслуживает nginx. Порты контейнера

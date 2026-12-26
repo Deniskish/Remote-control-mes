@@ -14,6 +14,8 @@
 /*jshint esversion: 6 */
 "use strict";
 
+const { consoleTitle } = require('./console-branding.js');
+
 /*
 // For Twilio, add this in config.json
 "sms": {
@@ -230,7 +232,7 @@ module.exports.CreateMeshSMS = function (parent) {
         if (sms == null) { parent.debug('email', "Error: Failed to get SMS template"); return; } // No SMS template found
 
         // Setup the template
-        sms = sms.split('[[0]]').join(domain.title ? domain.title : 'MeshCentral');
+        sms = sms.split('[[0]]').join(consoleTitle(domain));
         sms = sms.split('[[1]]').join(verificationCode);
 
         // Send the SMS
@@ -245,7 +247,7 @@ module.exports.CreateMeshSMS = function (parent) {
         if (sms == null) { parent.debug('email', "Error: Failed to get SMS template"); return; } // No SMS template found
 
         // Setup the template
-        sms = sms.split('[[0]]').join(domain.title ? domain.title : 'MeshCentral');
+        sms = sms.split('[[0]]').join(consoleTitle(domain));
         sms = sms.split('[[1]]').join(verificationCode);
 
         // Send the SMS

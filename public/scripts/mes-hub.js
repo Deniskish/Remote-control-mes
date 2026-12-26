@@ -35,9 +35,133 @@
     const earth = find('.mes-earth'), world = find('.mes-world'), scroll = find('.mes-scroll');
     const search = find('input'), online = find('[type=checkbox]');
     function notice(msg) { find('.mes-notice').textContent = msg; }
-    function select(key) {
+    const reports = window.createDeviceReports?.(overview, el);
+    // Черновик живёт только в панели. Переключение ПК и события агента его не запускают.
+    function setupPlayground() {
+        const panel = el('section', null, 'mes-playground');
+        panel.hidden = true;
+        panel.innerHTML = '<div class="mes-toolbar"><strong>JavaScript</strong>' +
+            '<small>Код работает в браузере без доступа к сети и устройствам</small>' +
+            '<input type="file" accept=".js" hidden><button type="button" class="mes-js-open">Открыть .js</button>' +
+            '<button type="button" class="mes-js-save">Скачать .js</button>' +
+            '<button type="button" class="selected mes-js-run">Запустить</button>' +
+            '<button type="button" class="mes-js-stop" disabled>Остановить</button></div>' +
+            '<div class="mes-js-panes"><div><label for="mesJsSource">Код</label>' +
+            '<textarea id="mesJsSource" maxlength="65536" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off"></textarea></div>' +
+            '<div><strong>Результат</strong><pre tabindex="0" aria-label="Результат"></pre></div></div>' +
+            '<footer><small role="status">Введите код и нажмите ⌘ Enter или Ctrl Enter</small>' +
+            '<small>QuickJS · 2 с · 16 МиБ</small></footer>';
+        overview.after(panel);
+        const source = panel.querySelector('textarea'), output = panel.querySelector('pre');
+        const status = panel.querySelector('[role=status]');
+        const run = panel.querySelector('.mes-js-run'), stop = panel.querySelector('.mes-js-stop');
+        source.value = 'const numbers = [2, 4, 6];\nconsole.log(numbers.map(x => x * x));';
+        const fileInput = panel.querySelector('input[type=file]');
+        let saved = source.value, filename = 'script.js';
+        panel.querySelector('.mes-js-open').onclick = () => fileInput.click();
+        fileInput.onchange = async () => {
+            const file = fileInput.files[0];
+            fileInput.value = '';
+            if (!file) return;
+            if (!/\.js$/i.test(file.name) || file.size > 4 * source.maxLength) {
+                status.textContent = 'Выберите файл .js до 65 536 символов.';
+                return;
+            }
+            try {
+                const code = await file.text();
+                if (code.length > source.maxLength) {
+                    status.textContent = 'Допустимо до 65 536 символов.';
+                    return;
+                }
+                if (panel.hidden || !hub.open || (source.value !== saved && !confirm('Заменить текущий код содержимым файла?'))) return;
+                // Открытие файла только меняет текст. Запуск всегда требует отдельного действия.
+                cancel();
+                source.value = code;
+                saved = source.value;
+                filename = file.name;
+                output.textContent = '';
+                run.disabled = !source.value.trim();
+                status.textContent = 'Открыт ' + filename;
+                source.focus();
+            } catch { status.textContent = 'Не удалось прочитать файл.'; }
+        };
+        panel.querySelector('.mes-js-save').onclick = () => {
+            const link = el('a');
+            link.download = filename;
+            link.href = URL.createObjectURL(new Blob([source.value], { type: 'text/javascript;charset=utf-8' }));
+            link.click();
+            setTimeout(() => URL.revokeObjectURL(link.href), 0);
+        };
+        const tab = button('Скрипты', () => select('js'));
+        const modes = el('div', null, 'mes-js-modes');
+        const remote = button('На удалённом ПК', () => select('js'));
+        const local = button('Проверить в браузере', () => select('js-test'));
+        modes.hidden = true;
+        modes.append(remote, local);
+        overview.after(modes);
+        bar.before(tab);
+        let worker, timer;
+        function finish(message) {
+            clearTimeout(timer);
+            worker?.terminate();
+            worker = null;
+            status.textContent = message;
+            source.readOnly = false;
+            stop.disabled = true;
+            run.disabled = !source.value.trim();
+        }
+        function start() {
+            if (worker || !source.value.trim()) return;
+            output.textContent = '';
+            run.disabled = true;
+            source.readOnly = true;
+            stop.disabled = false;
+            status.textContent = 'Выполняется…';
+            try {
+                const current = new Worker('scripts/js-playground-worker.js');
+                worker = current;
+                // Внешний таймер также ограничивает загрузку движка и обработку вывода.
+                timer = setTimeout(() => finish('Остановлено по тайм-ауту.'), 10000);
+                current.onmessage = ({ data }) => {
+                    if (worker !== current) return;
+                    output.textContent = [data.output.trimEnd(), data.error].filter(Boolean).join('\n') || 'Нет вывода';
+                    finish(data.error ? 'Ошибка выполнения' : data.truncated ? 'Вывод сокращён' : 'Готово');
+                };
+                current.onerror = () => {
+                    if (worker === current) finish('Ошибка запуска QuickJS. Обновите страницу и повторите попытку.');
+                };
+                current.postMessage(source.value);
+            } catch { finish('Браузер заблокировал запуск редактора.'); }
+        }
+        function cancel() { if (worker) finish('Остановлено'); }
+        run.onclick = start;
+        stop.onclick = cancel;
+        source.oninput = () => { run.disabled = !!worker || !source.value.trim(); };
+        source.onkeydown = e => {
+            if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                e.preventDefault();
+                if (!e.repeat) start();
+            }
+        };
+        hub.addEventListener('close', cancel);
+        return function (key, nodeid) {
+            const visible = key === 'js' || key === 'js-test';
+            tab.classList.toggle('selected', visible);
+            modes.hidden = !visible;
+            reports.panel.hidden = key !== 'js';
+            panel.hidden = key !== 'js-test';
+            remote.classList.toggle('selected', !reports.panel.hidden);
+            local.classList.toggle('selected', !panel.hidden);
+            if (key === 'js') reports.refresh(nodeid);
+            if (panel.hidden) cancel();
+            else source.focus();
+        };
+    }
+    const showPlayground = reports ? setupPlayground() : () => {};
+    function select(key, nodeid) {
         activeTab = key;
-        overview.hidden = tabs.has(key);
+        overview.hidden = tabs.has(key) || key === 'js' || key === 'js-test';
+        showPlayground(key, nodeid);
         earth.hidden = key !== 'map';
         find('.mes-list').classList.toggle('selected', key === 'list');
         find('.mes-map').classList.toggle('selected', key === 'map');
@@ -225,6 +349,7 @@
     function render() {
         if (!userinfo || !serverinfo) return;
         checkWake();
+        if (hub.open && activeTab === 'js') reports.refresh();
         if (!hub.open || overview.hidden) return;
         const query = search.value.toLowerCase().trim();
         const list = (nodes || []).filter(n => n && (!online.checked || (n.conn & 1)) &&
@@ -247,6 +372,7 @@
             action(10);
             if (live && n.mtype === 2) {
                 if ((rights & (8|256)) && (caps & 1) && (admin || !(rights & 65536))) action(11);
+                if (reports?.canRun(n)) actions.append(button('Скрипты', () => select('js', n._id)));
                 if (canUseTerminal(n, rights)) {
                     if (isWindowsNode(n)) { action(9); action(6); } else action(12);
                 }
@@ -338,6 +464,7 @@
     }
     window.mesHub = {
         message(msg) {
+            reports?.message(msg);
             if (msg.action === 'cameraInvite' && invitations.has(msg.responseid)) {
                 const chat = invitations.get(msg.responseid);
                 invitations.delete(msg.responseid);
@@ -355,6 +482,7 @@
         disconnect() {
             for (const key of tabs.keys()) drop(key);
             hub.close();
+            reports?.disconnect();
             rows.replaceChildren();
             world.replaceChildren();
             for (const id of pendingWake.keys()) clearWake(id);

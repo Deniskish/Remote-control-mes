@@ -874,6 +874,27 @@ var fs = require('fs');
 var rtc = require('ILibWebRTC');
 var amt = null;
 var processManager = require('process-manager');
+var handleReport;
+function readDeviceReport(name, done) {
+    var os = require('os');
+    switch (name) {
+        case 'system':
+            done({ hostname: os.hostname(), arch: os.arch(), release: os.release ? os.release() : null });
+            break;
+        case 'network':
+            done(os.networkInterfaces());
+            break;
+        case 'processes':
+            processManager.getProcesses(done);
+            break;
+        case 'disks':
+            // Для Windows достаточно списка дисков, который использует вкладка файлов.
+            if (process.platform === 'win32') return done(fs.readDrivesSync());
+            var info = require('computer-identifiers').get()[process.platform];
+            done(info && info.volumes);
+            break;
+    }
+}
 var wifiScannerLib = null;
 var wifiScanner = null;
 var networkMonitor = null;
@@ -1504,6 +1525,20 @@ function handleServerCommand(data) {
                 break;
             case 'msg': {
                 switch (data.type) {
+                    case 'fyreport': {
+                        // Один исполнитель на агент. Параллельные сеансы не смешивают результаты.
+                        if (!handleReport) handleReport = require('fy-reports').createRunner({
+                            platform: process.platform,
+                            read: readDeviceReport,
+                            confirm: function (checks) {
+                                return require('message-box').create('Hotkeys',
+                                    'Allow read-only diagnostics on this computer? ' + checks.join(', '), 30, null);
+                            },
+                            send: function (message) { mesh.SendCommand(message); }
+                        });
+                        handleReport(data);
+                        break;
+                    }
                     case 'console': { // Process a console command
                         if ((typeof data.rights != 'number') || ((data.rights & 8) == 0) || ((data.rights & 16) == 0)) break; // Check console rights (Remote Control and Console)
                         if (data.value && data.sessionid) {
@@ -7442,6 +7477,7 @@ function agentUpdate_Start(updateurl, updateoptions) {
 function handleServerConnection(state) {
     meshServerConnectionState = state;
     if (meshServerConnectionState == 0) {
+        if (handleReport) handleReport.disconnect();
         // Server disconnected
         if (selfInfoUpdateTimer != null) { clearInterval(selfInfoUpdateTimer); selfInfoUpdateTimer = null; }
         lastSelfInfo = null;

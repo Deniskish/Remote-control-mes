@@ -826,6 +826,11 @@
               "default": true,
               "description": "Enable the equipment dashboard, registry and telemetry API. Requires mes to be true."
             },
+            "scripts": {
+              "type": "boolean",
+              "default": true,
+              "description": "Enable read-only device checks and the browser playground. Requires multiScreen."
+            },
             "multiScreen": {
               "type": "boolean",
               "default": true,
@@ -2042,7 +2047,7 @@
           "localGeoIP": {
             "type": "boolean",
             "default": false,
-            "description": "Use geoip-city.mmdb in the data directory for the FyControl map. Requires geoLocation and multiScreen. Overrides external ipLocation requests."
+            "description": "Use geoip-city.mmdb in the data directory for the Hotkeys map. Requires geoLocation and multiScreen. Overrides external ipLocation requests."
           },
           "ipLocation": {
             "type": "boolean",

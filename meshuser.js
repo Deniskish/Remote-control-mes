@@ -13,6 +13,8 @@
 /*jshint esversion: 6 */
 "use strict";
 
+const { consoleTitle } = require('./console-branding.js');
+
 // volume & bitlocker statuses
 const encMethod = { 0: '', 1: "AES-128 with diffuser", 2: "AES-256 with diffuser", 3: 'AES-128', 4: 'AES-256', 5: "Hardware encryption", 6: 'XTS-AES-128', 7: 'XTS-AES-256' };
 const driveType = { 0: "Unknown", 1: "No Root Directory", 2: "Removable Disk", 3: "Local Disk", 4: "Network Drive", 5: "Compact Disc", 6: "RAM Disk" };
@@ -283,6 +285,7 @@ module.exports.CreateMeshUser = function (parent, db, ws, req, args, domain, use
             if (agent != null) {
                 // Check if we have permission to send a message to that node
                 parent.GetNodeWithRights(domain, user, agent.dbNodeKey, function (node, rights, visible) {
+                    if (command.type === 'fyreport' && (!visible || !parent.deviceReports?.canRun(rights))) { if (func) func(false); return; }
                     var mesh = parent.meshes[agent.dbMeshKey];
                     if ((node != null) && (mesh != null) && ((rights & MESHRIGHT_REMOTECONTROL) || (rights & MESHRIGHT_REMOTEVIEWONLY))) { // 8 is remote control permission, 256 is desktop read only
                         if ((requiredRights != null) && ((rights & requiredRights) == 0)) { if (func) { func(false); return; } } // Check Required Rights
@@ -326,6 +329,7 @@ module.exports.CreateMeshUser = function (parent, db, ws, req, args, domain, use
                 if (routing != null) {
                     // Check if we have permission to send a message to that node
                     parent.GetNodeWithRights(domain, user, command.nodeid, function (node, rights, visible) {
+                        if (command.type === 'fyreport' && (!visible || !parent.deviceReports?.canRun(rights))) { if (func) func(false); return; }
                         if ((requiredRights != null) && ((rights & requiredRights) == 0)) { if (func) { func(false); return; } } // Check Required Rights
                         if ((requiredNonRights != null) && (rights != MESHRIGHT_ADMIN) && ((rights & requiredNonRights) != 0)) { if (func) { func(false); return; } } // Check Required None Rights
 
@@ -1011,6 +1015,17 @@ module.exports.CreateMeshUser = function (parent, db, ws, req, args, domain, use
             }
             case 'msg':
                 {
+                    if (command.type === 'fyreport') {
+                        const report = parent.deviceReports?.request(command);
+                        if (!report) break;
+                        // Успех маршрутизации ещё не означает, что агент выполнил проверку.
+                        const nodeid = report.nodeid;
+                        routeCommandToNode(report, null, null, function (ok) {
+                            if (!ok) obj.send({ action: 'msg', type: 'fyreport', nodeid,
+                                requestId: report.requestId, status: 'refused' });
+                        });
+                        break;
+                    }
                     // Check the nodeid
                     if (common.validateString(command.nodeid, 1, 1024) == false) {
                         if (command.responseid != null) { try { ws.send(JSON.stringify({ action: 'msg', result: 'Unable to route', tag: command.tag, responseid: command.responseid })); } catch (ex) { } }
@@ -2085,7 +2100,7 @@ module.exports.CreateMeshUser = function (parent, db, ws, req, args, domain, use
                         // Perform web push notification
                         var payload = { body: command.msg, icon: 8 }; // Icon 8 is the user icon.
                         if (command.url) { payload.url = command.url; }
-                        if (domain.title != null) { payload.title = domain.title; } else { payload.title = "FyControl"; }
+                        payload.title = consoleTitle(domain);
                         payload.title += ' - ' + user.name;
                         parent.performWebPush(domain, chguser, payload, { TTL: 60 }); // For now, 1 minute TTL
                     }
@@ -2127,7 +2142,7 @@ module.exports.CreateMeshUser = function (parent, db, ws, req, args, domain, use
 
                             // Perform web push notification
                             var payload = { body: "Chat Request, Click here to accept.", icon: 8, url: url }; // Icon 8 is the user icon.
-                            if (domain.title != null) { payload.title = domain.title; } else { payload.title = "FyControl"; }
+                            payload.title = consoleTitle(domain);
                             payload.title += ' - ' + user.name;
                             parent.performWebPush(domain, chguser, payload, { TTL: 60 }); // For now, 1 minute TTL
                         }
@@ -3359,8 +3374,7 @@ module.exports.CreateMeshUser = function (parent, db, ws, req, args, domain, use
                     // Check the title, if needed, use a default one
                     if (common.validateString(command.title, 1, 512) == false) { delete command.title } // Check title
                     if ((command.title == null) && (typeof domain.notificationmessages == 'object') && (typeof domain.notificationmessages.title == 'string')) { command.title = domain.notificationmessages.title; }
-                    if ((command.title == null) && (typeof domain.title == 'string')) { command.title = domain.title; }
-                    if (command.title == null) { command.title = "FyControl"; }
+                    if (command.title == null) { command.title = consoleTitle(domain); }
 
                     for (i in command.nodeids) {
                         // Get the node and the rights for this node
@@ -4084,7 +4098,7 @@ module.exports.CreateMeshUser = function (parent, db, ws, req, args, domain, use
                         const authCookie = parent.parent.encodeCookie({ a: 'addAuth', c: code, u: user._id, n: node._id });
 
                         // Send out a push message to the device
-                        var payload = { notification: { title: "FyControl", body: user.name + " — аутентификация" }, data: { url: '2fa://auth?code=' + code + '&c=' + authCookie } };
+                        var payload = { notification: { title: consoleTitle(domain), body: user.name + " — аутентификация" }, data: { url: '2fa://auth?code=' + code + '&c=' + authCookie } };
                         var options = { priority: 'High', timeToLive: 60 }; // TTL: 1 minute
                         parent.parent.firebase.sendToDevice(node, payload, options, function (id, err, errdesc) {
                             if (err == null) {

@@ -1,6 +1,6 @@
-# MyCenter production deployment
+# Hotkeys production deployment
 
-This directory deploys the current MyCenter checkout directly on Ubuntu Server
+This directory deploys the current Hotkeys checkout directly on Ubuntu Server
 24.04 LTS x86_64. It does not pull an upstream MeshCentral image, modify the
 MeshAgent protocol, expose MPS, or use MeshCentral self-update.
 
@@ -49,12 +49,12 @@ Before the first SSH connection, prepare:
 - at least 2 vCPU, 4 GB RAM and 40 GB SSD;
 - a public IPv4 address;
 - key-based SSH access through a sudo-capable account;
-- a DNS A record from the MyCenter FQDN to the VPS IPv4;
+- a DNS A record from the Hotkeys FQDN to the VPS IPv4;
 - no AAAA record unless IPv6 is deliberately configured on the VPS;
 - free TCP ports 80 and 443.
 - Git available on the VPS before cloning the transferred bundle.
 
-Never copy the private SSH key, MyCenter administrator password, session key,
+Never copy the private SSH key, Hotkeys administrator password, session key,
 2FA secret, MeshID, ServerID, cookies or tokens into this repository.
 
 ## Transfer without GitHub
@@ -204,7 +204,7 @@ This explicit action:
 
 1. revalidates DNS;
 2. verifies that both staging artifacts exist;
-3. stops MyCenter;
+3. stops Hotkeys;
 4. removes only `staging.crt` and `staging.key`;
 5. switches `ACME_PRODUCTION=true` in the root-only `.env`;
 6. renders the runtime config and starts the same versioned image;
@@ -221,7 +221,7 @@ trust-chain validation.
 
 ## First administrator and registration closure
 
-MeshCentral permits its first account even while `newAccounts` is false. MyCenter
+MeshCentral permits its first account even while `newAccounts` is false. Hotkeys
 therefore generates a high-entropy `newAccountsPass` bootstrap token in the
 root-only `.env`; staging and first-account creation are protected without ever
 opening general registration. After trusted HTTPS is available, copy that token
@@ -238,7 +238,7 @@ sudo /opt/mycenter/deploy/current-tools/deploy.sh --close-registration ADMIN_CRE
 
 This keeps `newAccounts` false, invalidates the disclosed bootstrap credential
 by rotating it to a new, unrevealed 256-bit registration guard, marks bootstrap
-closed, recreates MyCenter and waits for health. The permanent guard remains in
+closed, recreates Hotkeys and waits for health. The permanent guard remains in
 the root-only `.env` and rendered config so an empty or damaged user database
 cannot reactivate unprotected first-user signup. Clear the old clipboard copy
 afterward. Enable 2FA from the web interface; never export its secret or recovery
@@ -287,12 +287,12 @@ Manual backup:
 sudo /opt/mycenter/deploy/current-tools/backup.sh
 ```
 
-The script uses the shared MyCenter maintenance lock, gracefully stops the running
+The script uses the shared Hotkeys maintenance lock, gracefully stops the running
 server, snapshots data/files/web plus deployment metadata, creates SHA-256,
 restarts the server and waits for health. It retains 7 daily archives and 4
 weekly archives. Weekly archives are taken from Sunday's daily backup in the
 configured VPS timezone. A root-only `/run` marker allows the systemd service to
-restart MyCenter only when an interrupted scheduled backup had actually stopped
+restart Hotkeys only when an interrupted scheduled backup had actually stopped
 a previously running container. The enabled `mycenter.service` performs boot
 reconciliation if power was lost during a consistent snapshot.
 
@@ -417,17 +417,17 @@ migration ever occurs, validate and explicitly apply the pre-update backup.
 
 ## Original MeshAgent validation
 
-Use only the agent downloaded from the production MyCenter UI. Confirm that its
+Use only the agent downloaded from the production Hotkeys UI. Confirm that its
 server address is the production FQDN, then manually approve the normal UAC
 installation. Do not inspect or publish `.msh`, MeshID or ServerID.
 
 For the first smoke-check, only open Details, Terminal, Files and Desktop. Do
-not run commands or modify files. Restart the MyCenter container and verify that
+not run commands or modify files. Restart the Hotkeys container and verify that
 the same device reconnects without creating a duplicate.
 
 ## Licensing and attribution
 
-MyCenter is based on the MeshCentral and MeshAgent open-source projects. Preserve
+Hotkeys is based on the MeshCentral and MeshAgent open-source projects. Preserve
 the repository `LICENSE`, copyright notices, attribution and all third-party
 license material. The original MeshAgent remains an upstream-compatible
 component and is not functionally modified by these deployment files.

@@ -92,3 +92,94 @@ button.mes-launch { margin-right: 6px; }
     #mesHub .mes-overview { overflow: auto; }
     #mesHub .mes-rows { flex: none; overflow: visible; }
 }
+
+#mesHub .mes-playground {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: auto;
+}
+#mesHub .mes-js-open { margin-left: auto; }
+#mesHub .mes-playground button:disabled { cursor: default; opacity: .55; }
+#mesHub .mes-playground .mes-toolbar { gap: 8px; }
+#mesHub .mes-js-panes {
+    flex: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    min-height: 0;
+    gap: 16px;
+    padding: 16px;
+}
+#mesHub .mes-js-panes > div { display: flex; flex-direction: column; min-height: 0; gap: 8px; }
+#mesHub .mes-js-panes label { font-weight: bold; margin: 0; }
+#mesHub .mes-js-panes textarea, #mesHub .mes-js-panes pre {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 16px;
+    border: 1px solid var(--mc-border);
+    color: var(--mc-text);
+    background: var(--mc-surface);
+    font: 15px/1.6 ui-monospace, Menlo, Consolas, monospace;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    overflow: auto;
+    resize: none;
+    tab-size: 4;
+}
+#mesHub .mes-js-panes :is(textarea, pre):focus { outline: 2px solid var(--mc-primary); }
+#mesHub .mes-playground footer { display: flex; flex-wrap: wrap; justify-content: space-between; padding: 0 16px 14px; }
+@media (max-width: 760px) {
+    #mesHub .mes-js-panes { grid-template-columns: minmax(0, 1fr); grid-template-rows: 3fr 2fr; min-height: 340px; padding: 10px; }
+    #mesHub .mes-js-open { margin-left: 0; }
+}
+@media (max-width: 520px) {
+    #mesHub .mes-playground .mes-toolbar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #mesHub .mes-playground .mes-toolbar :is(strong, small) { grid-column: 1 / -1; }
+    #mesHub .mes-playground button { margin: 0; }
+}
+
+#mesHub .mes-js-modes, #mesHub .mes-js-target {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+#mesHub .mes-js-modes {
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--mc-border);
+    background: var(--mc-subtle);
+}
+#mesHub .mes-js-device { overflow: auto; padding: 16px; }
+#mesHub .mes-js-device > div {
+    max-width: 760px;
+    margin: 10px auto;
+    padding: clamp(14px, 3vw, 32px);
+    background: var(--mc-surface);
+    border: 1px solid var(--mc-border);
+}
+#mesHub .mes-js-device h2 { font-size: 21px; margin: 0 0 12px; }
+#mesHub .mes-js-device li { margin-bottom: 8px; }
+#mesHub .mes-js-device summary { cursor: pointer; color: var(--mc-primary); }
+#mesHub .mes-js-target { margin: 6px 0 10px; }
+#mesHub .mes-js-target select { flex: 1 1 240px; min-width: 0; padding: 8px; }
+#mesHub .mes-js-target button:disabled { opacity: .5; cursor: default; }
+#mesHub .mes-js-device fieldset { display: flex; flex-wrap: wrap; gap: 8px 18px; border: 0; padding: 0; }
+#mesHub .mes-js-device legend { font: inherit; margin: 6px 0; color: inherit; }
+#mesHub .mes-js-device label { display: inline-flex; gap: 6px; align-items: center; margin: 0; }
+#mesHub .mes-js-device p { color: var(--mc-text-muted); margin: 10px 0 16px; }
+#mesHub .mes-js-device pre {
+    color: var(--mc-text);
+    background: var(--mc-subtle);
+    border: 1px solid var(--mc-border);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    overflow: auto;
+    max-height: 34vh;
+    padding: 12px;
+}
+#mesHub .mes-js-device pre:empty { display: none; }
+#mesHub .mes-js-device details { margin-top: 16px; overflow-wrap: anywhere; }
+#mesHub .mes-js-device ol:empty::before { content: 'Проверок пока нет'; }

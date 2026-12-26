@@ -14,6 +14,8 @@
 /*jshint esversion: 6 */
 "use strict";
 
+const { consoleTitle } = require('./console-branding.js');
+
 // TODO: Add NTML support with "nodemailer-ntlm-auth" https://github.com/nodemailer/nodemailer-ntlm-auth
 
 // Construct a MeshAgent object, called upon connection
@@ -237,7 +239,7 @@ module.exports.CreateMeshMail = function (parent, domain) {
                 }
 
                 // Set all the options.
-                var options = { email: email, servername: domain.title ? domain.title : 'MeshCentral', token: token };
+                var options = { email: email, servername: consoleTitle(domain), token: token };
                 if (loginkey != null) { options.urlargs1 = '?key=' + loginkey; options.urlargs2 = '&key=' + loginkey; } else { options.urlargs1 = ''; options.urlargs2 = ''; }
 
                 // Get from field
@@ -270,7 +272,7 @@ module.exports.CreateMeshMail = function (parent, domain) {
                 }
 
                 // Set all the options.
-                var options = { username: username, accountname: accountname, email: email, servername: domain.title ? domain.title : 'MeshCentral', password: password };
+                var options = { username: username, accountname: accountname, email: email, servername: consoleTitle(domain), password: password };
                 if (loginkey != null) { options.urlargs1 = '?key=' + loginkey; options.urlargs2 = '&key=' + loginkey; } else { options.urlargs1 = ''; options.urlargs2 = ''; }
 
                 // Get from field
@@ -303,7 +305,7 @@ module.exports.CreateMeshMail = function (parent, domain) {
                 }
 
                 // Set all the options.
-                var options = { username: username, email: email, servername: domain.title ? domain.title : 'MeshCentral' };
+                var options = { username: username, email: email, servername: consoleTitle(domain) };
                 if (loginkey != null) { options.urlargs1 = '?key=' + loginkey; options.urlargs2 = '&key=' + loginkey; } else { options.urlargs1 = ''; options.urlargs2 = ''; }
                 options.cookie = obj.parent.encodeCookie({ u: userid, e: email, a: 1 }, obj.mailCookieEncryptionKey);
 
@@ -337,7 +339,7 @@ module.exports.CreateMeshMail = function (parent, domain) {
                 }
 
                 // Set all the options.
-                var options = { username: username, email: email, servername: domain.title ? domain.title : 'MeshCentral' };
+                var options = { username: username, email: email, servername: consoleTitle(domain) };
                 if (loginkey != null) { options.urlargs1 = '?key=' + loginkey; options.urlargs2 = '&key=' + loginkey; } else { options.urlargs1 = ''; options.urlargs2 = ''; }
                 options.cookie = obj.parent.encodeCookie({ u: userid, e: email, a: 2 }, obj.mailCookieEncryptionKey);
 
@@ -371,7 +373,7 @@ module.exports.CreateMeshMail = function (parent, domain) {
                 }
 
                 // Set all the template replacement options and generate the final email text (both in txt and html formats).
-                var options = { username: username, name: name, email: email, installflags: flags, msg: msg, meshid: meshid, meshidhex: meshid.split('/')[2], servername: domain.title ? domain.title : 'MeshCentral', assistanttype: (domain.assistanttypeagentinvite ? domain.assistanttypeagentinvite : 0)};
+                var options = { username: username, name: name, email: email, installflags: flags, msg: msg, meshid: meshid, meshidhex: meshid.split('/')[2], servername: consoleTitle(domain), assistanttype: (domain.assistanttypeagentinvite ? domain.assistanttypeagentinvite : 0)};
                 if (loginkey != null) { options.urlargs1 = '?key=' + loginkey; options.urlargs2 = '&key=' + loginkey; } else { options.urlargs1 = ''; options.urlargs2 = ''; }
                 options.windows = ((os == 0) || (os == 1)) ? 1 : 0;
                 options.linux = ((os == 0) || (os == 2)) ? 1 : 0;
@@ -410,8 +412,8 @@ module.exports.CreateMeshMail = function (parent, domain) {
                 }
 
                 // Set all the template replacement options and generate the final email text (both in txt and html formats).
-                const optionsHtml = { username: EscapeHtml(username), email: EscapeHtml(email), servername: EscapeHtml(domain.title ? domain.title : 'MeshCentral'), header: true, footer: false };
-                const optionsTxt = { username: username, email: email, servername: domain.title ? domain.title : 'MeshCentral', header: true, footer: false };
+                const optionsHtml = { username: EscapeHtml(username), email: EscapeHtml(email), servername: EscapeHtml(consoleTitle(domain)), header: true, footer: false };
+                const optionsTxt = { username: username, email: email, servername: consoleTitle(domain), header: true, footer: false };
                 if ((connections == null) || (connections.length == 0)) {
                     optionsHtml.connections = false;
                     optionsTxt.connections = false;
@@ -457,8 +459,8 @@ module.exports.CreateMeshMail = function (parent, domain) {
                 }
 
                 // Set all the template replacement options and generate the final email text (both in txt and html formats).
-                const optionsHtml = { devicename: EscapeHtml(devicename), helpusername: EscapeHtml(helpusername), helprequest: EscapeHtml(helprequest), nodeid: nodeid.split('/')[2], servername: EscapeHtml(domain.title ? domain.title : 'MeshCentral') };
-                const optionsTxt = { devicename: devicename, helpusername: helpusername, helprequest: helprequest, nodeid: nodeid.split('/')[2], servername: domain.title ? domain.title : 'MeshCentral' };
+                const optionsHtml = { devicename: EscapeHtml(devicename), helpusername: EscapeHtml(helpusername), helprequest: EscapeHtml(helprequest), nodeid: nodeid.split('/')[2], servername: EscapeHtml(consoleTitle(domain)) };
+                const optionsTxt = { devicename: devicename, helpusername: helpusername, helprequest: helprequest, nodeid: nodeid.split('/')[2], servername: consoleTitle(domain) };
 
                 // Get from field
                 var from = null;

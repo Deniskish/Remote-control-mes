@@ -4151,7 +4151,7 @@
         }
 
         function deviceToastFunctionEx() {
-            meshserver.send({ action: 'toast', nodeids: [currentNode._id], title: 'FyControl', msg: Q('d2devToast').value });
+            meshserver.send({ action: 'toast', nodeids: [currentNode._id], title: 'Hotkeys', msg: Q('d2devToast').value });
         }
 
         // && ((meshrights == 0xFFFFFFFF) || ((meshrights & 65536) == 0))
@@ -7745,7 +7745,7 @@
 
         function p20installAndroidDialog() {
             if (xxdialogMode) return;
-            var x = '<div style=text-align:center><p>' + "Установите агент FyControl на устройство Android. Совместимый компонент основан на оригинальном MeshAgent. После установки откройте ссылку привязки, чтобы подключить устройство к этому серверу." + '</p>';
+            var x = '<div style=text-align:center><p>' + "Установите агент Hotkeys на устройство Android. Совместимый компонент основан на оригинальном MeshAgent. После установки откройте ссылку привязки, чтобы подключить устройство к этому серверу." + '</p>';
             x += '<p><a rel=\"noreferrer noopener\" target=_blank href=\"https://play.google.com/store/apps/details?id=com.meshcentral.agent2\"><img style=cursor:pointer src=\"images/google-play-140.png\" width=140 srcset=\"images/google-play-280.png 2x\" /></a></p>';
             x += '<p><a rel=\"noreferrer noopener\" target=_blank href=\"https://www.amazon.co.uk/gp/product/B097Z4Q7SK/\"><img style=cursor:pointer src=\"images/amazon-appstore-140.png\"  width=140 srcset=\"images/amazon-appstore-280.png 2x\" /></a></p>';
             x += '<p><a rel=\"noreferrer noopener\" target=_blank href="meshagents?id=14' + (urlargs.key?('&key=' + urlargs.key):'') + '" title="' + "APK version of the MeshAgent" + '">' + "Android APK" + '</a></p>';

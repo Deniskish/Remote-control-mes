@@ -13,6 +13,8 @@
 /*jshint esversion: 6 */
 'use strict';
 
+const { consoleTitle, displayName, displayFooter } = require('./console-branding.js');
+
 // SerialTunnel object is used to embed TLS within another connection.
 function SerialTunnel(options) {
     var obj = new require('stream').Duplex(options);
@@ -71,6 +73,7 @@ module.exports.CreateWebServer = function (parent, db, args, certificates, doneF
     obj.app = obj.express();
 
     const consoleFeatures = require('./console-features.js').resolveConsoleFeatures(parent.config.settings.features);
+    obj.deviceReports = consoleFeatures.scripts ? require('./agents/modules_meshcore/fy-reports.js') : null;
     obj.deviceLocations = require('./device-location.js').createDeviceLocations(parent.config.domains, parent.datapath, consoleFeatures.multiScreen);
     let monitoringJsonParser;
     // Создание сервиса читает или создаёт monitoring-machines.json.
@@ -3416,7 +3419,7 @@ module.exports.CreateWebServer = function (parent, db, args, certificates, doneF
                     customui: customui,
                     customFiles: customFiles,
                     webcerthash: Buffer.from(obj.webCertificateFullHashs[domain.id], 'binary').toString('base64').replace(/\+/g, '@').replace(/\//g, '$'),
-                    footer: (domain.footer == null) ? '' : obj.common.replacePlaceholders(domain.footer, {
+                    footer: (domain.footer == null) ? '' : obj.common.replacePlaceholders(displayFooter(domain.footer), {
                         'serverversion': obj.parent.currentVer,
                         'servername': obj.getWebServerName(domain, req),
                         'agentsessions': Object.keys(parent.webserver.wsagents).length,
@@ -3713,7 +3716,7 @@ module.exports.CreateWebServer = function (parent, db, args, certificates, doneF
                 passRequirements: passRequirements,
                 customui: customui,
                 customFiles: customFiles,
-                footer: (domain.loginfooter == null) ? '' : obj.common.replacePlaceholders(domain.loginfooter, { 
+                footer: (domain.loginfooter == null) ? '' : obj.common.replacePlaceholders(displayFooter(domain.loginfooter), {
                     'serverversion': obj.parent.currentVer,
                     'servername': obj.getWebServerName(domain, req),
                     'agentsessions': Object.keys(parent.webserver.wsagents).length,
@@ -4077,9 +4080,9 @@ module.exports.CreateWebServer = function (parent, db, args, certificates, doneF
         if (domain == null) { parent.debug('web', 'handleManifestRequest: no domain'); res.sendStatus(404); return; }
         parent.debug('web', 'handleManifestRequest()');
         var manifest = {
-            "name": (domain.title != null) ? domain.title : 'FyControl',
-            "short_name": (domain.title != null) ? domain.title : 'FyControl',
-            "description": "FyControl — локальная система управления и мониторинга.",
+            "name": consoleTitle(domain),
+            "short_name": consoleTitle(domain),
+            "description": "Hotkeys — локальная система управления и мониторинга.",
             "scope": ".",
             "start_url": "/",
             "display": "fullscreen",
@@ -4604,7 +4607,7 @@ module.exports.CreateWebServer = function (parent, db, args, certificates, doneF
         if ((urlName == null) || (domain.redirects[urlName] == null) || (urlName[0] == '_')) { res.sendStatus(404); return; }
         if (domain.redirects[urlName] == '~showversion') {
             // Show the current version
-            res.end('FyControl v' + obj.parent.currentVer);
+            res.end('Hotkeys v' + obj.parent.currentVer);
         } else {
             // Perform redirection
             res.redirect(domain.redirects[urlName] + urlArgs + getQueryPortion(req));
@@ -6019,7 +6022,7 @@ module.exports.CreateWebServer = function (parent, db, args, certificates, doneF
         try {
             const deviceCookie = parent.encodeCookie({ a: 'checkAuth', c: cookie.c, u: cookie.u, n: cookie.n, s: cookie.s });
             var code = Buffer.from(cookie.c, 'base64').toString();
-            var payload = { notification: { title: (domain.title ? domain.title : 'FyControl'), body: "Аутентификация — " + code }, data: { url: '2fa://auth?code=' + cookie.c + '&c=' + deviceCookie } };
+            var payload = { notification: { title: consoleTitle(domain), body: "Аутентификация — " + code }, data: { url: '2fa://auth?code=' + cookie.c + '&c=' + deviceCookie } };
             var options = { priority: 'High', timeToLive: 60 }; // TTL: 1 minute
             parent.firebase.sendToDevice(user.otpdev, payload, options, function (id, err, errdesc) {
                 if (err == null) {
@@ -9007,7 +9010,7 @@ module.exports.CreateWebServer = function (parent, db, args, certificates, doneF
                                                 // Cause push notification to device
                                                 const code = Buffer.from(obj.common.zeroPad(getRandomSixDigitInteger(), 6)).toString('base64');
                                                 const authCookie = parent.encodeCookie({ a: 'checkAuth', c: code, u: user._id, n: user.otpdev });
-                                                var payload = { notification: { title: "FyControl", body: user.name + " — аутентификация" }, data: { url: '2fa://auth?code=' + code + '&c=' + authCookie } };
+                                                var payload = { notification: { title: consoleTitle(domain), body: user.name + " — аутентификация" }, data: { url: '2fa://auth?code=' + code + '&c=' + authCookie } };
                                                 var options = { priority: 'High', timeToLive: 60 }; // TTL: 1 minute
                                                 parent.firebase.sendToDevice(user.otpdev, payload, options, function (id, err, errdesc) {
                                                     if (err == null) { parent.debug('email', 'Successfully auth check send push message to device'); } else { parent.debug('email', 'Failed auth check push message to device, error: ' + errdesc); }
@@ -9163,7 +9166,7 @@ module.exports.CreateWebServer = function (parent, db, args, certificates, doneF
                                     // Cause push notification to device
                                     const code = Buffer.from(obj.common.zeroPad(getRandomSixDigitInteger(), 6)).toString('base64');
                                     const authCookie = parent.encodeCookie({ a: 'checkAuth', c: code, u: user._id, n: user.otpdev });
-                                    var payload = { notification: { title: "FyControl", body: user.name + " — аутентификация" }, data: { url: '2fa://auth?code=' + code + '&c=' + authCookie } };
+                                    var payload = { notification: { title: consoleTitle(domain), body: user.name + " — аутентификация" }, data: { url: '2fa://auth?code=' + code + '&c=' + authCookie } };
                                     var options = { priority: 'High', timeToLive: 60 }; // TTL: 1 minute
                                     parent.firebase.sendToDevice(user.otpdev, payload, options, function (id, err, errdesc) {
                                         if (err == null) { parent.debug('email', 'Successfully auth check send push message to device'); } else { parent.debug('email', 'Failed auth check push message to device, error: ' + errdesc); }
@@ -10237,20 +10240,20 @@ module.exports.CreateWebServer = function (parent, db, args, certificates, doneF
         if (req.query.minify == '1') { minify = true; } else if (req.query.minify == '0') { minify = false; }
         xargs.min = minify ? '-min' : '';
         xargs.titlehtml = domain.titlehtml;
-        xargs.title = (domain.title != null) ? domain.title : 'FyControl';
+        xargs.title = consoleTitle(domain);
         if (
             ((page == 'login2') && (domain.loginpicture == null) && (domain.titlehtml == null)) ||
             ((page != 'login2') && (domain.titlepicture == null) && (domain.titlehtml == null))
         ) {
             if (domain.title == null) {
-                xargs.title1 = 'FyControl';
+                xargs.title1 = xargs.title;
                 xargs.title2 = '';
             } else {
-                xargs.title1 = domain.title;
+                xargs.title1 = xargs.title;
                 xargs.title2 = domain.title2 ? domain.title2 : '';
             }
         } else {
-            xargs.title1 = domain.title1 ? domain.title1 : '';
+            xargs.title1 = domain.title1 ? displayName(domain.title1) : '';
             xargs.title2 = (domain.title1 && domain.title2) ? domain.title2 : '';
         }
         xargs.title2 = obj.common.replacePlaceholders(xargs.title2, {
@@ -10291,6 +10294,12 @@ module.exports.CreateWebServer = function (parent, db, args, certificates, doneF
 
     // Route a command from a agent. domainid, nodeid and meshid are the values of the source agent.
     obj.routeAgentCommand = function (command, domainid, nodeid, meshid) {
+        // Отчёт адресован только исходному сеансу. Права могли отозвать во время проверки.
+        if (command.type === 'fyreport') {
+            if (!obj.deviceReports || typeof command.sessionid !== 'string') return;
+            const recipient = command.sessionid.split('/').slice(0, 3).join('/');
+            if (!obj.deviceReports.canRun(obj.GetNodeRights(recipient, meshid, nodeid))) return;
+        }
         // Route a message.
         // If this command has a sessionid, that is the target.
         if (command.sessionid != null) {

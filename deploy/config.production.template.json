@@ -4,7 +4,8 @@
     "features": {
       "mes": true,
       "monitoring": true,
-      "multiScreen": true
+      "multiScreen": true,
+      "scripts": true
     },
     "WANonly": true,
     "LANonly": false,
@@ -28,7 +29,7 @@
   },
   "domains": {
     "": {
-      "title": "FyControl",
+      "title": "Hotkeys",
       "title2": "Управление и мониторинг оборудования",
       "siteStyle": 3,
       "geoLocation": true,
@@ -36,7 +37,7 @@
       "minify": false,
       "newAccounts": false,
       "allowedOrigin": false,
-      "footer": "FyControl создан на основе проектов MeshCentral и MeshAgent с открытым исходным кодом.",
+      "footer": "Hotkeys создан на основе проектов MeshCentral и MeshAgent с открытым исходным кодом.",
       "loginfooter": "",
       "passwordRequirements": {
         "min": 14,

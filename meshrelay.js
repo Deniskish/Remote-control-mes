@@ -13,6 +13,8 @@
 /*jshint esversion: 6 */
 "use strict";
 
+const { consoleTitle } = require('./console-branding.js');
+
 // Mesh Rights
 const MESHRIGHT_EDITMESH            = 0x00000001; // 1
 const MESHRIGHT_MANAGEUSERS         = 0x00000002; // 2
@@ -745,7 +747,7 @@ function CreateMeshRelayEx(parent, ws, req, domain, user, cookie) {
                 while (obj.storedPushedMessages.length > 50) { obj.storedPushedMessages.shift(); } // Only keep last 50 notifications
 
                 // Send out a push message to the device
-                command.title = (domain.title ? domain.title : 'MeshCentral');
+                command.title = (consoleTitle(domain));
                 var payload = { notification: { title: command.title, body: command.msg }, data: { url: obj.msgurl } };
                 var options = { priority: 'High', timeToLive: 5 * 60 }; // TTL: 5 minutes, priority 'Normal' or 'High'
                 parent.parent.firebase.sendToDevice(obj.node, payload, options, function (id, err, errdesc) {

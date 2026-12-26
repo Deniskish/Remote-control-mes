@@ -1,5 +1,5 @@
 var MeshCentralTheme = (function () {
-  // MyCenter ships one local theme. This prevents a saved Bootswatch selection
+  // Hotkeys ships one local theme. This prevents a saved Bootswatch selection
   // from loading remote font imports and keeps the production UI deterministic.
   function normalizeTheme() {
     return "default";

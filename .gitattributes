@@ -1,1 +1,4 @@
 *.sh		text eol=lf
+
+# The generated QuickJS bundle embeds WebAssembly. Preserve byte sequences on checkout.
+public/scripts/quickjs-*.min.js -text -diff linguist-vendored

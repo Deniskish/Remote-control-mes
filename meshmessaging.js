@@ -14,6 +14,8 @@
 /*jshint esversion: 6 */
 "use strict";
 
+const { consoleTitle } = require('./console-branding.js');
+
 /*
 // For Telegram user login, add this in config.json
 "messaging": {
@@ -349,7 +351,7 @@ module.exports.CreateServer = function (parent) {
         } else if ((to.startsWith('pushover:')) && (obj.pushoverClient != null)) { // Pushover
             const Pushover = require('node-pushover');
             const push = new Pushover({ token: parent.config.messaging.pushover.token, user: to.substring(9) });
-            push.send(domain.title ? domain.title : 'MeshCentral', msg, function (err, res) { if (func != null) { func(err == null); } });
+            push.send(consoleTitle(domain), msg, function (err, res) { if (func != null) { func(err == null); } });
         } else if ((to.startsWith('ntfy:')) && (obj.ntfyClient != null)) { // ntfy
             const url = 'https://' + (((typeof parent.config.messaging.ntfy == 'object') && (typeof parent.config.messaging.ntfy.host == 'string')) ? parent.config.messaging.ntfy.host : 'ntfy.sh') + '/' + encodeURIComponent(to.substring(5));
             const headers = { 'User-Agent': 'MeshCentral v' + parent.currentVer };
@@ -361,7 +363,7 @@ module.exports.CreateServer = function (parent) {
                 type: 'private',
                 content: msg,
                 to: [ to.substring(6) ],
-                subject: domain.title ? domain.title : 'MeshCentral'
+                subject: consoleTitle(domain)
             });
             if (func != null) { func(true); }
         }else if ((to.startsWith('slack:')) && (obj.slackClient != null)) { //slack
@@ -462,7 +464,7 @@ module.exports.CreateServer = function (parent) {
         if (sms == null) { parent.debug('email', "Error: Failed to get SMS template"); return; } // No SMS template found
 
         // Setup the template
-        sms = sms.split('[[0]]').join(domain.title ? domain.title : 'MeshCentral');
+        sms = sms.split('[[0]]').join(consoleTitle(domain));
         sms = sms.split('[[1]]').join(verificationCode);
 
         // Send the message
@@ -477,7 +479,7 @@ module.exports.CreateServer = function (parent) {
         if (sms == null) { parent.debug('email', "Error: Failed to get SMS template"); return; } // No SMS template found
 
         // Setup the template
-        sms = sms.split('[[0]]').join(domain.title ? domain.title : 'MeshCentral');
+        sms = sms.split('[[0]]').join(consoleTitle(domain));
         sms = sms.split('[[1]]').join(verificationCode);
 
         // Send the message
