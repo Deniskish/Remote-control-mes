@@ -1,100 +1,51 @@
 # Hotkeys
 
-Hotkeys — веб-консоль удалённого управления компьютерами на базе
-[MeshCentral](https://github.com/Ylianst/MeshCentral). Личный и рабочий серверы
-могут использовать одну сборку с разными настройками в `settings.features`.
-Имя в шапке и на странице входа задаёт `domains[""].title`. Без него
-сервер показывает Hotkeys. Прежние стандартные названия FronControl, FyControl
-и MyCenter при отображении заменяются на Hotkeys. Собственные названия
-и адреса серверов сохраняются. Файл конфигурации остаётся без изменений.
+Hotkeys — веб-консоль для удалённого управления компьютерами на собственном сервере.
+В одном окне браузера можно открыть рабочие столы нескольких ПК, переключаться
+между терминалами и передавать файлы. Для работы с промышленным оборудованием
+есть отдельный модуль мониторинга.
 
-- [Модули консоли, мультиэкран, карта и RDP](docs/MES_WORKSPACE.md)
-- [Установка через Docker](deploy/README.md) и [автоматическое обновление](deploy/AUTODEPLOY.md)
-- [Архитектура сервера](docs/ARCHITECTURE_AUDIT.md) и [устройство MeshAgent](docs/MESHAGENT_ARCHITECTURE_AUDIT.md)
-- [Резервные копии](docs/MYCENTER_BACKUP_RESTORE.md) и [лицензии](docs/MYCENTER_LICENSES.md)
+## Первое подключение
 
-В инструкциях для прежних версий встречается имя MyCenter. Имена пакетов,
-томов и служб сохранены для совместимости с установленными серверами.
+1. [Разверните сервер через Docker](deploy/README.md) или войдите в уже работающую консоль.
+2. Создайте группу устройств. Скачайте из консоли клиент для нужной ОС и установите его на компьютер, которым будете управлять.
+3. Откройте **Все ПК** или **MES · Все ПК** и выберите **Экран** в строке подключённого устройства.
+4. Чтобы открыть второй рабочий стол, вернитесь в **Все ПК** и выберите другой компьютер. Первый сеанс останется открытым во вкладке.
 
-## MeshCentral
+## Возможности
 
-## Table of Contents
+| Задача | Как это работает |
+| --- | --- |
+| [Подключиться к Windows](docs/MES_WORKSPACE.md#как-подключаться-к-windows) | **Экран** показывает текущий сеанс. Для входа по RDP нужна учётная запись Windows. |
+| [Настроить доступ к macOS](docs/MES_WORKSPACE.md#экран-macos) | На Mac отдельно выдаются разрешения на запись экрана и управление мышью и клавиатурой. |
+| [Найти компьютер на карте](docs/MES_WORKSPACE.md#карта-устройств) | Укажите точку вручную или подключите локальную базу GeoIP для примерного определения местоположения по IP. |
+| [Проверить состояние ПК](docs/MES_WORKSPACE.md#скрипты) | В разделе **Скрипты** доступны сведения о системе, дисках, сети и процессах. Пользовательский JavaScript выполняется только в браузере. |
+| [Следить за оборудованием](docs/MES_WORKSPACE.md#личный-и-рабочий-серверы) | Вкладка **Мониторинг** показывает состояния установок по поступающей телеметрии. |
 
-[About](#about)
-[Social Media](#social-media)
-[Documentation](#documentation)
-[Video Tutorials](#video-tutorials)
-[Community Meetings](#community-meetings)
-[Feedback](#feedback)
-[Unofficial Chatrooms](#unofficial-chatrooms)
-[Archive PDFs](#archive-pdfs)
-[License](#license)
+## Личный и рабочий серверы
 
-## About
-MeshCentral is a full computer management web site. With MeshCentral, you can run your own web server to remotely manage and control computers on a local network or anywhere on the internet. Once you get the server started, create device group and download and install an agent on each computer you want to manage. A minute later, the new computer will show up on the web site and you can take control of it. MeshCentral includes full web-based remote desktop, terminal and file management capability.
+Оба профиля используют одну сборку. В файле `config.json` каждого сервера
+задайте нужные значения в `settings.features` и перезапустите сервер.
 
-For more information, [visit MeshCentral.com](https://meshcentral.com).
+| Параметр | Личный | Рабочий | Что включает |
+| --- | --- | --- | --- |
+| `multiScreen` | `true` | `true` | Панель «Все ПК», вкладки и карту |
+| `scripts` | `true` | `true` | Диагностику и редактор JavaScript внутри панели «Все ПК» |
+| `mes` | `false` | `true` | Промышленный режим |
+| `monitoring` | `false` | `true` | Приём телеметрии и вкладку «Мониторинг» при включённом `mes` |
 
-## Social Media
-[YouTube](https://www.youtube.com/channel/UCJWz607A8EVlkilzcrb-GKg/videos)
-[Reddit](https://www.reddit.com/r/MeshCentral/)
-[BlogSpot](https://meshcentral2.blogspot.com/)
-[LinkedIn](https://www.linkedin.com/groups/13067101/)
+Если блок `settings.features` отсутствует целиком, включены все четыре функции.
+Для личного сервера используйте [пример конфигурации](docs/MES_WORKSPACE.md#личный-и-рабочий-серверы).
+Для рабочего сервера есть [готовый шаблон](deploy/config.production.template.json).
 
-## Documentation
-[New Searchable Documentation](https://ylianst.github.io/MeshCentral/) is available here and contains information every administrator should know including usage, the server configuration file, databases, TLS offloading, Let's Encrypt, IP Filtering, Email setup, embedding, server port aliasing, reverse proxy setup, multi factor authentication, branding & terms of use, HashiCorp Vault support, and SSO.
+## Обслуживание
 
-The [Design and Architecture Guide](https://meshcentral.com/docs/MeshCentral2DesignArchitecture.pdf) is a short document that includes information on the design overview, dependencies, source code descriptions of each file, certificates, TLS security, the agent to server handshake, browser to agent relay and WebRTC and the messenger service.
+- [Автоматическое обновление и откат на действующем VPS](deploy/AUTODEPLOY.md)
+- [Резервное копирование и восстановление](docs/MYCENTER_BACKUP_RESTORE.md)
+- [Архитектура сервера](docs/ARCHITECTURE_AUDIT.md)
 
-## Video Tutorials
-You can watch many tutorial videos on the [MeshCentral YouTube Channel](https://www.youtube.com/channel/UCJWz607A8EVlkilzcrb-GKg/videos). Two videos to get started involve installation and basic usages.
+## Лицензия
 
-Installing MeshCentral on Windows, Linux and macOS.  
-[![MeshCentral - Installation](https://img.youtube.com/vi/GsQbWZmRRAU/mqdefault.jpg)](https://www.youtube.com/watch?v=GsQbWZmRRAU)
-
-Basic Usages including installing the agent and remote desktop, terminal and file access.  
-[![MeshCentral - Basics](https://img.youtube.com/vi/D9Q7M7PdTg0/mqdefault.jpg)](https://www.youtube.com/watch?v=D9Q7M7PdTg0)
-
-MeshCentral support for two-factor authentication.  
-[![MeshCentral - Two Factor Authentication](https://img.youtube.com/vi/luLZKcma9l0/mqdefault.jpg)](https://www.youtube.com/watch?v=luLZKcma9l0)
-
-How to setup MeshCentral with the NGINX reverse proxy.  
-[![MeshCentral - NGINX Reverse Proxy](https://img.youtube.com/vi/YSmiLyKSX2I/mqdefault.jpg)](https://www.youtube.com/watch?v=YSmiLyKSX2I)
-
-Installing and using the MeshCentral Android agent.  
-[![MeshCentral - Android](https://img.youtube.com/vi/wi1HYdW00Bk/mqdefault.jpg)](https://www.youtube.com/watch?v=wi1HYdW00Bk)
-
-Using MeshCentral Router to port map TCP connections.  
-[![MeshCentral - Basics](https://img.youtube.com/vi/BubeVRmbCRM/mqdefault.jpg)](https://www.youtube.com/watch?v=BubeVRmbCRM)
-
-## Community Meetings
-Join our monthly community meetings to stay updated with the latest MeshCentral developments, ask questions, and connect with other users and developers.
-
-- [Watch past meeting recordings](https://videos.evoludata.com/w/p/tUnLpw6z1LCASuATa7wnCo)
-- [Learn more about our monthly meetings](https://github.com/Ylianst/MeshCentral/wiki/Community-Monthly-Meetings)
-
-## Feedback
-If you encounter a problem or have a suggestion to improve the product, you may file an [issue report](https://github.com/Ylianst/MeshCentral/issues/)
-
-If you are filing a problem report, you should include:
-* The version of the software you are using
-* The operating system and version
-* The observed output
-* The expected output
-* Any troubleshooting you took to resolve the issue yourself
-* Any other similar reports
-
-If you are having issues with the following other products, you should file a report on their respective issue pages
-[MeshAgent](https://github.com/Ylianst/MeshAgent/issues)
-[MeshRouter](https://github.com/Ylianst/MeshCentralRouter/issues)
-
-## Unofficial chatrooms
-- Discord Server: https://discord.gg/8wHC6ASWAc
-- Telegram Channel: https://t.me/meshcentral
-
-## Archive PDFs
-[User's Guide](https://meshcentral.com/docs/MeshCentral2UserGuide.pdf)
-[Installation Guide](https://meshcentral.com/docs/MeshCentral2InstallGuide.pdf)
-
-## License
-This software is licensed under [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0).
+Hotkeys основан на [MeshCentral](https://github.com/Ylianst/MeshCentral).
+Код сервера распространяется по [лицензии Apache 2.0](LICENSE).
+[Лицензии сторонних компонентов](docs/MYCENTER_LICENSES.md) перечислены отдельно.
